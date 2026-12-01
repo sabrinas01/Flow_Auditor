@@ -2255,6 +2255,8 @@ def ejecutar_accion_notion(payload):
         crear_time_block(datos)
     elif accion == "actualizar_time_block":
         actualizar_time_block(datos)
+    elif accion == "completar_microtarea_2min":
+        completar_microtarea_2min(datos)
     elif accion == "archivar_pagina":
         archivar_pagina_notion(datos)
     else:
@@ -2716,6 +2718,10 @@ def sincronizar_foco_diario():
         dia_val = (props.get("Día ciclo") or {}).get("number")
         disponibilidad = _select_propiedad(props.get("Disponibilidad"))
         modo_focus = bool((props.get("Modo Focus") or {}).get("checkbox"))
+        try:
+            microtareas_2min = int((props.get("⚡ Microtareas 2 min") or {}).get("number") or 0)
+        except (TypeError, ValueError):
+            microtareas_2min = 0
         prioridades = []
         for idx in (1, 2, 3):
             texto = _texto_propiedad(props.get(f"Prioridad {idx}"))
@@ -2730,6 +2736,7 @@ def sincronizar_foco_diario():
             "dia_ciclo": dia_val,
             "disponibilidad": disponibilidad,
             "modo_focus": modo_focus,
+            "microtareas_2min": microtareas_2min,
             "prioridades": prioridades,
         })
 
@@ -2774,6 +2781,11 @@ def _construir_propiedades_foco_diario(datos):
     disp = (datos.get("disponibilidad") or "").strip()
     if disp:
         props["Disponibilidad"] = {"select": {"name": disp}}
+    if datos.get("microtareas_2min") is not None:
+        try:
+            props["⚡ Microtareas 2 min"] = {"number": max(0, int(datos["microtareas_2min"]))}
+        except (TypeError, ValueError):
+            pass
 
     prioridades = datos.get("prioridades") or []
     for idx in (1, 2, 3):
@@ -3124,6 +3136,83 @@ def actualizar_time_block(datos):
                 "SYNC ORIGEN META",
             )
             print(f"✅ [SYNC ORIGEN TIME BLOCK]: Meta 'Hecha {meta_num}' ({target_id}) → {completado}.")
+
+
+def completar_microtarea_2min(datos):
+    """Marca como Hecha una card resuelta en ≤2 min e incrementa ⚡ Microtareas 2 min en Foco Diario."""
+    origen = (datos.get("origen") or "").strip()
+    origen_id = str(datos.get("origen_id") or "").strip()
+    fecha = (datos.get("fecha") or "").strip() or datetime.now(ZONA_ARGENTINA).strftime("%Y-%m-%d")
+    foco_page_id = (datos.get("foco_page_id") or "").strip()
+
+    target_id, meta_num = _extraer_target_id_time_block(
+        origen,
+        origen_id,
+        fecha=fecha,
+        foco_page_id=foco_page_id,
+    )
+    if not target_id:
+        print(f"❌ [MICROTAREA 2 MIN]: no se encontró ID válido para '{origen}' ({origen_id}).")
+        sys.exit(1)
+
+    if origen in ("Diario", "Varios", "Agenda"):
+        _ejecutar_request_notion(
+            "PATCH",
+            f"https://api.notion.com/v1/pages/{target_id}",
+            {"properties": {"Estado": {"status": {"name": "Hecha"}}}},
+            f"MICROTAREA 2MIN {origen.upper()}",
+        )
+        print(f"✅ [MICROTAREA 2 MIN]: '{origen}' ({target_id}) → 'Hecha'.")
+    elif origen == "Meta" and meta_num in (1, 2, 3):
+        _ejecutar_request_notion(
+            "PATCH",
+            f"https://api.notion.com/v1/pages/{target_id}",
+            {"properties": {f"Hecha {meta_num}": {"checkbox": True}}},
+            "MICROTAREA 2MIN META",
+        )
+        print(f"✅ [MICROTAREA 2 MIN]: Meta 'Hecha {meta_num}' ({target_id}) → True.")
+
+    if DB_FOCO_DIARIO:
+        f_id = foco_page_id if _es_uuid_notion(foco_page_id) else ""
+        actual = 0
+        if not f_id:
+            resultados, _ = _consultar_bd_salud(DB_FOCO_DIARIO, "FOCO DIARIO", paginar=True)
+            for page in resultados:
+                pr = page.get("properties") or {}
+                f_p = ((pr.get("Fecha") or {}).get("date") or {}).get("start")
+                if (f_p or "")[:10] == fecha[:10]:
+                    f_id = page.get("id", "")
+                    actual = int((pr.get("⚡ Microtareas 2 min") or {}).get("number") or 0)
+                    break
+        else:
+            pg = _consultar_pagina_notion_silencioso(f_id)
+            if pg:
+                actual = int(((pg.get("properties") or {}).get("⚡ Microtareas 2 min") or {}).get("number") or 0)
+
+        nuevo_total = max(actual + 1, int(datos.get("microtareas_2min") or 0))
+        if f_id:
+            _ejecutar_request_notion(
+                "PATCH",
+                f"https://api.notion.com/v1/pages/{f_id}",
+                {"properties": {"⚡ Microtareas 2 min": {"number": nuevo_total}}},
+                "CONTADOR 2MIN FOCO",
+            )
+            print(f"✅ [MICROTAREA 2 MIN]: contador del día ({fecha}) → {nuevo_total}.")
+        else:
+            _ejecutar_request_notion(
+                "POST",
+                "https://api.notion.com/v1/pages",
+                {
+                    "parent": {"database_id": DB_FOCO_DIARIO},
+                    "properties": {
+                        "Intención": {"title": [{"text": {"content": "Microtareas 2 min"}}]},
+                        "Fecha": {"date": {"start": fecha}},
+                        "⚡ Microtareas 2 min": {"number": nuevo_total},
+                    },
+                },
+                "CREAR FOCO 2MIN",
+            )
+            print(f"✅ [MICROTAREA 2 MIN]: registro de foco creado ({fecha}) con contador {nuevo_total}.")
 
 
 def sincronizar_agenda_personal(timestamps, app_version):

@@ -316,9 +316,12 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                     <!-- BANDEJA DE CARDS -->
                     <div class="lg:col-span-4 rounded-2xl bg-[#18181d] border border-white/[0.06] p-4 space-y-3 flex flex-col">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
                             <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest uppercase">Bandeja de Cards</p>
-                            <span id="tb-bandeja-count" class="text-[11px] font-bold text-[#38bdf8]">0 ítems</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="tb-2min-counter" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ffb961]/15 text-[#ffb961] border border-[#ffb961]/30">⚡ 0 resueltas (2 min)</span>
+                                <span id="tb-bandeja-count" class="text-[11px] font-bold text-[#38bdf8]">0 ítems</span>
+                            </div>
                         </div>
                         <div id="tb-filtros" class="flex flex-wrap gap-1.5"></div>
                         <p id="tb-seleccion-hint" class="text-[11px] text-[#8e8e93]">Arrastrá o tocá una card y luego tocá un horario en la grilla.</p>
@@ -859,6 +862,40 @@
                 <button type="button" onclick="cerrarModalConfirmSyncTB()" class="flex-1 py-2.5 rounded-xl bg-[#27272a] text-white text-xs font-semibold hover:bg-white/10 transition-colors">Cancelar</button>
                 <button type="button" onclick="ejecutarConfirmSyncTB()" class="flex-1 py-2.5 rounded-xl bg-[#53a759] text-[#00390e] text-xs font-extrabold hover:brightness-110 transition-all">Confirmar y sincronizar</button>
             </div>
+        </div>
+    </div>
+
+    <!-- MINI-TIMER FLOTANTE REGLA DE LOS 2 MINUTOS -->
+    <div id="tb-mini-timer" class="fixed bottom-16 right-5 z-[55] hidden w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#1c1b1b] border border-[#5a413d] p-4 shadow-2xl space-y-3 transition-all">
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-label-caps font-bold text-[#ffb961] uppercase tracking-wider">⚡ Regla 2 min</span>
+                <span id="tb-timer-origen" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#38bdf8]/20 text-[#38bdf8]">Diario</span>
+            </div>
+            <button type="button" onclick="cerrarMiniTimer2MinTB()" class="p-1 rounded-lg hover:bg-white/10 text-[#8e8e93] hover:text-white" title="Cerrar timer">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
+        </div>
+        <p id="tb-timer-titulo" class="text-[13px] font-bold text-white leading-snug line-clamp-2"></p>
+        <div class="space-y-1.5">
+            <div class="flex items-baseline justify-between">
+                <span id="tb-timer-estado-txt" class="text-[11px] font-semibold text-[#a1a1aa]">En curso</span>
+                <span id="tb-timer-reloj" class="text-2xl font-extrabold text-white tabular-nums tracking-tight">02:00</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div id="tb-timer-barra" class="h-full bg-[#ffb961] transition-all duration-500" style="width: 100%;"></div>
+            </div>
+        </div>
+        <div id="tb-timer-acciones-activas" class="flex gap-2">
+            <button type="button" onclick="completarDesdeMiniTimer2MinTB()" class="flex-1 py-2 rounded-xl bg-[#53a759] text-[#00390e] text-xs font-extrabold hover:brightness-110 transition-all">✓ Hecha</button>
+            <button type="button" onclick="cerrarMiniTimer2MinTB()" class="px-3 py-2 rounded-xl bg-[#27272a] text-white text-xs font-semibold hover:bg-white/10 transition-colors">Cancelar</button>
+        </div>
+        <div id="tb-timer-acciones-vencido" class="hidden space-y-2">
+            <div class="flex gap-2">
+                <button type="button" onclick="extenderMiniTimer2MinTB()" class="flex-1 py-2 rounded-xl bg-[#ffb961]/20 border border-[#ffb961]/40 text-[#ffb961] text-[11px] font-extrabold hover:bg-[#ffb961]/30 transition-all">+2 min más</button>
+                <button type="button" onclick="pasarAGrillaDesdeMiniTimerTB()" class="flex-1 py-2 rounded-xl bg-[#38bdf8]/20 border border-[#38bdf8]/40 text-[#38bdf8] text-[11px] font-extrabold hover:bg-[#38bdf8]/30 transition-all">📅 Pasar a la grilla</button>
+            </div>
+            <button type="button" onclick="completarDesdeMiniTimer2MinTB()" class="w-full py-2 rounded-xl bg-[#53a759] text-[#00390e] text-xs font-extrabold hover:brightness-110 transition-all">✓ Hecha</button>
         </div>
     </div>
 
@@ -1720,6 +1757,7 @@
         const TB_SLOT_PX = 22;
         const TB_LOCAL_KEY = "asistente_sabry:tb_local_v1";
         const TB_SYNC_BACKUP_KEY = "asistente_sabry:tb_sync_backup_v1";
+        const TB_2MIN_KEY = "asistente_sabry:tb_2min_v1";
         let _tbOffsetDias = 0;
         let _tbFiltroTray = "Todos";
         let _tbCardSeleccionada = null;
@@ -1727,6 +1765,9 @@
         let _tbPendienteSync = null;
         let _tbBloquesLocales = [];
         let _tbSyncBackup = [];
+        let _tbTimerActivo = null;
+        let _tbTimerInterval = null;
+        let _tbCardsUltimas = [];
 
         function _cargarSyncBackupTB() {
             try {
@@ -2224,6 +2265,186 @@
             window.addEventListener("touchend", onUp);
         }
 
+        function _obtenerEstado2MinDia(fechaSel) {
+            try {
+                const raw = JSON.parse(localStorage.getItem(TB_2MIN_KEY) || "{}");
+                const entry = raw[fechaSel];
+                if (entry && typeof entry === "object") {
+                    return {
+                        count: Number(entry.count || 0),
+                        doneIds: Array.isArray(entry.doneIds) ? entry.doneIds : [],
+                    };
+                }
+            } catch (_e) {}
+            return { count: 0, doneIds: [] };
+        }
+
+        function _guardarEstado2MinDia(fechaSel, state) {
+            try {
+                const raw = JSON.parse(localStorage.getItem(TB_2MIN_KEY) || "{}");
+                raw[fechaSel] = {
+                    count: Number(state.count || 0),
+                    doneIds: Array.isArray(state.doneIds) ? state.doneIds.slice(-100) : [],
+                };
+                localStorage.setItem(TB_2MIN_KEY, JSON.stringify(raw));
+            } catch (_e) {}
+        }
+
+        function _renderMiniTimer2MinTB() {
+            const box = document.getElementById("tb-mini-timer");
+            if (!box) return;
+            if (!_tbTimerActivo) {
+                box.classList.add("hidden");
+                return;
+            }
+            const t = _tbTimerActivo;
+            const vencido = t.restanteSeg <= 0;
+            box.classList.remove("hidden");
+            box.className = vencido
+                ? "fixed bottom-16 right-5 z-[55] w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#1c1b1b] border-2 border-[#ffb961] p-4 shadow-[0_0_24px_rgba(255,185,97,0.28)] space-y-3 transition-all animate-pulse"
+                : "fixed bottom-16 right-5 z-[55] w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#1c1b1b] border border-[#5a413d] p-4 shadow-2xl space-y-3 transition-all";
+            const col = _colorOrigenTB(t.card.origen);
+            const origEl = document.getElementById("tb-timer-origen");
+            origEl.textContent = t.card.origen;
+            origEl.className = `px-2 py-0.5 rounded-full text-[9px] font-bold ${col.pill}`;
+            document.getElementById("tb-timer-titulo").textContent = t.card.titulo || "Microtarea";
+            document.getElementById("tb-timer-reloj").textContent = formatearTimerMMSS(t.restanteSeg);
+            document.getElementById("tb-timer-estado-txt").textContent = vencido ? "Tiempo cumplido · 00:00" : "En curso";
+            document.getElementById("tb-timer-estado-txt").className = vencido
+                ? "text-[11px] font-bold text-[#ffb961]"
+                : "text-[11px] font-semibold text-[#a1a1aa]";
+            const pct = Math.max(0, Math.min(100, Math.round((t.restanteSeg / t.totalSeg) * 100)));
+            const barra = document.getElementById("tb-timer-barra");
+            barra.style.width = `${pct}%`;
+            barra.className = vencido ? "h-full bg-[#ff5f52] transition-all duration-500" : "h-full bg-[#ffb961] transition-all duration-500";
+            document.getElementById("tb-timer-acciones-activas").classList.toggle("hidden", vencido);
+            document.getElementById("tb-timer-acciones-vencido").classList.toggle("hidden", !vencido);
+        }
+
+        function _detenerIntervalo2MinTB() {
+            if (_tbTimerInterval) {
+                clearInterval(_tbTimerInterval);
+                _tbTimerInterval = null;
+            }
+        }
+
+        function iniciarMiniTimer2MinTB(uid) {
+            if (_tbTimerActivo) {
+                if (typeof mostrarToast === "function") {
+                    mostrarToast("Ya hay un mini-timer activo. Terminalo o cerralo primero.", "warning");
+                }
+                return;
+            }
+            const card = _tbCardsUltimas.find((c) => c.uid === uid);
+            if (!card) return;
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            _tbTimerActivo = {
+                card,
+                fechaSel,
+                totalSeg: DURACION_2MIN_SEG,
+                restanteSeg: DURACION_2MIN_SEG,
+            };
+            _renderMiniTimer2MinTB();
+            _detenerIntervalo2MinTB();
+            _tbTimerInterval = setInterval(() => {
+                if (!_tbTimerActivo) {
+                    _detenerIntervalo2MinTB();
+                    return;
+                }
+                _tbTimerActivo.restanteSeg = Math.max(0, _tbTimerActivo.restanteSeg - 1);
+                _renderMiniTimer2MinTB();
+                if (_tbTimerActivo.restanteSeg <= 0) {
+                    _detenerIntervalo2MinTB();
+                }
+            }, 1000);
+        }
+
+        function extenderMiniTimer2MinTB() {
+            if (!_tbTimerActivo) return;
+            _tbTimerActivo.totalSeg = DURACION_2MIN_SEG;
+            _tbTimerActivo.restanteSeg = DURACION_2MIN_SEG;
+            _renderMiniTimer2MinTB();
+            _detenerIntervalo2MinTB();
+            _tbTimerInterval = setInterval(() => {
+                if (!_tbTimerActivo) {
+                    _detenerIntervalo2MinTB();
+                    return;
+                }
+                _tbTimerActivo.restanteSeg = Math.max(0, _tbTimerActivo.restanteSeg - 1);
+                _renderMiniTimer2MinTB();
+                if (_tbTimerActivo.restanteSeg <= 0) {
+                    _detenerIntervalo2MinTB();
+                }
+            }, 1000);
+        }
+
+        function pasarAGrillaDesdeMiniTimerTB() {
+            cerrarMiniTimer2MinTB();
+            if (typeof mostrarToast === "function") {
+                mostrarToast("La card quedó en tu bandeja lista para asignar a un bloque.", "info");
+            }
+        }
+
+        function cerrarMiniTimer2MinTB() {
+            _detenerIntervalo2MinTB();
+            _tbTimerActivo = null;
+            _renderMiniTimer2MinTB();
+        }
+
+        async function completarDesdeMiniTimer2MinTB() {
+            if (!_tbTimerActivo) return;
+            const { card, fechaSel } = _tbTimerActivo;
+            const hoyIso = _tbFechaOffsetISO(0);
+            cerrarMiniTimer2MinTB();
+
+            const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
+            const est2Min = _obtenerEstado2MinDia(fechaSel);
+            const totalPrev = Math.max(est2Min.count, Number((focoDia && focoDia.microtareas_2min) || 0));
+            const nextCount = totalPrev + 1;
+            const doneIds = [...new Set([...est2Min.doneIds, card.uid, card.origen_id].filter(Boolean))];
+            _guardarEstado2MinDia(fechaSel, { count: nextCount, doneIds });
+
+            if (card.origen === "Meta" && card.origen_id && card.origen_id.startsWith("meta:") && fechaSel === hoyIso) {
+                const idx = Number(card.origen_id.split(":")[2]);
+                const f = _leerFocoDiario();
+                if (f.prioridades[idx]) {
+                    f.prioridades[idx].hecha = true;
+                    _guardarFocoStorage(f);
+                    renderizarFocoInicio();
+                }
+            }
+
+            renderizarTimeBlocking();
+
+            const payloadRes = construirPayloadMicrotarea2Min(
+                card,
+                fechaSel,
+                totalPrev,
+                focoDia && focoDia.id ? focoDia.id : ""
+            );
+            if (!payloadRes.ok) return;
+
+            const blockKey = `2min:${card.origen_id}`;
+            const msgOk = `⚡ "${card.titulo}" resuelta en 2 min y marcada Hecha en Notion`;
+            const ok = await _enviarAccionBackgroundTB("completar_microtarea_2min", payloadRes.payload, msgOk);
+            if (ok !== true) {
+                _tbSyncBackup = upsertRespaldoSyncTB(_tbSyncBackup, {
+                    blockId: blockKey,
+                    titulo: card.titulo,
+                    accion: "completar_microtarea_2min",
+                    payload: payloadRes.payload,
+                    msgOk,
+                    error: ok === null ? "Sin token" : "Error de red / Notion",
+                });
+                _guardarSyncBackupTB();
+                renderizarTimeBlocking();
+            } else {
+                _tbSyncBackup = removerRespaldoSyncTB(_tbSyncBackup, blockKey);
+                _guardarSyncBackupTB();
+                renderizarTimeBlocking();
+            }
+        }
+
         function renderizarTimeBlocking(hacerScrollInicial = false) {
             const hoyIso = _tbFechaOffsetISO(0);
             const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
@@ -2233,7 +2454,14 @@
 
             const manualesYCards = _tbBloquesLocales.filter((b) => b.fecha === fechaSel);
             const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
-            const { cards, eventosPrecolocados } = construirBandejaCards(inicioTrayData, focoDia, manualesYCards, fechaSel, hoyIso);
+            const { cards: cardsRaw, eventosPrecolocados } = construirBandejaCards(inicioTrayData, focoDia, manualesYCards, fechaSel, hoyIso);
+            const est2Min = _obtenerEstado2MinDia(fechaSel);
+            const doneSet = new Set(est2Min.doneIds);
+            const cards = cardsRaw.filter((c) => !doneSet.has(c.uid) && !doneSet.has(c.origen_id));
+            _tbCardsUltimas = cards;
+            const total2Min = Math.max(est2Min.count, Number((focoDia && focoDia.microtareas_2min) || 0));
+            const badge2Min = document.getElementById("tb-2min-counter");
+            if (badge2Min) badge2Min.textContent = `⚡ ${total2Min} resueltas (2 min)`;
             const todosBloques = [...manualesYCards, ...eventosPrecolocados];
 
             // Aviso >2 hs sin pausa
@@ -2284,7 +2512,10 @@
                     return `<div draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${escapeHtml(c.uid)}'); window._tbDragKind='card';" onclick="seleccionarCardTB('${escapeHtml(c.uid)}')" class="p-3 rounded-xl border cursor-pointer transition-all ${sel ? "bg-[#ffb961]/15 border-[#ffb961] ring-1 ring-[#ffb961]" : "bg-[#111115] border-white/[0.08] hover:border-white/25"}">
                         <div class="flex items-center justify-between gap-2 mb-1">
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${col.pill}">${escapeHtml(c.origen)}</span>
-                            ${c.enGrilla ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#83da85]/15 text-[#83da85]">✓ En grilla</span>` : ""}
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="event.stopPropagation(); iniciarMiniTimer2MinTB('${escapeHtml(c.uid)}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ffb961]/15 text-[#ffb961] border border-[#ffb961]/30 hover:bg-[#ffb961]/25 transition-colors" title="Resolver en ≤ 2 minutos sin agendar">⚡ 2 min</button>
+                                ${c.enGrilla ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#83da85]/15 text-[#83da85]">✓ En grilla</span>` : ""}
+                            </div>
                         </div>
                         <p class="text-[13px] font-semibold text-white leading-snug">${escapeHtml(c.titulo)}</p>
                         ${c.subtitulo ? `<p class="text-[11px] text-[#8e8e93] mt-0.5">${escapeHtml(c.subtitulo)}</p>` : ""}

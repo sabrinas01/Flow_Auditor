@@ -6,6 +6,7 @@
 const SLOT_MIN = 15;
 const SLOTS_POR_DIA = 96; // 00:00 .. 23:45 (fin max 1440 = 24:00)
 const DURACION_DEFAULT_MIN = 30;
+const DURACION_2MIN_SEG = 120;
 const UMBRAL_SIN_PAUSA_MIN = 120;
 
 const BLOQUES_MANUALES_PRESETS = [
@@ -314,6 +315,30 @@ function removerRespaldoSyncTB(lista, blockId) {
   return (Array.isArray(lista) ? lista : []).filter((item) => item && item.blockId !== blockId);
 }
 
+function formatearTimerMMSS(segundos) {
+  const s = Math.max(0, Math.round(Number(segundos) || 0));
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+function construirPayloadMicrotarea2Min(card, fecha, totalActual = 0, focoPageId = "") {
+  if (!card || !card.origen || !card.origen_id) {
+    return { ok: false, error: "Card inválida para microtarea de 2 minutos." };
+  }
+  return {
+    ok: true,
+    payload: {
+      titulo: String(card.titulo || "").trim(),
+      origen: String(card.origen).trim(),
+      origen_id: String(card.origen_id).trim(),
+      fecha: String(fecha || "").trim(),
+      foco_page_id: String(focoPageId || "").trim(),
+      microtareas_2min: Math.max(1, Number(totalActual || 0) + 1),
+    },
+  };
+}
+
 function construirPayloadTimeBlock(datos) {
   const titulo = (datos.titulo || "").trim();
   if (!titulo) return { ok: false, error: "El título del bloque es obligatorio." };
@@ -344,6 +369,7 @@ if (typeof module !== "undefined" && module.exports) {
     SLOT_MIN,
     SLOTS_POR_DIA,
     DURACION_DEFAULT_MIN,
+    DURACION_2MIN_SEG,
     UMBRAL_SIN_PAUSA_MIN,
     BLOQUES_MANUALES_PRESETS,
     ORIGEN_A_RELACION_TB,
@@ -358,6 +384,8 @@ if (typeof module !== "undefined" && module.exports) {
     resolverTransicionCompletado,
     upsertRespaldoSyncTB,
     removerRespaldoSyncTB,
+    formatearTimerMMSS,
+    construirPayloadMicrotarea2Min,
     construirPayloadTimeBlock,
   };
 }

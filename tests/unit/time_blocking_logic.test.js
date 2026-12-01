@@ -13,6 +13,8 @@ const {
   resolverTransicionCompletado,
   upsertRespaldoSyncTB,
   removerRespaldoSyncTB,
+  formatearTimerMMSS,
+  construirPayloadMicrotarea2Min,
   construirPayloadTimeBlock,
 } = require('../../src/utils/time_blocking_logic.js');
 
@@ -121,5 +123,20 @@ describe('time_blocking_logic', () => {
     expect(cola).toHaveLength(1);
     expect(cola[0].intentos).toBe(2);
     expect(removerRespaldoSyncTB(cola, 'b1')).toEqual([]);
+  });
+
+  test('formatearTimerMMSS y construirPayloadMicrotarea2Min funcionan para regla 2 min', () => {
+    expect(formatearTimerMMSS(120)).toBe('02:00');
+    expect(formatearTimerMMSS(65)).toBe('01:05');
+    expect(formatearTimerMMSS(0)).toBe('00:00');
+
+    expect(construirPayloadMicrotarea2Min(null, '2026-12-01').ok).toBe(false);
+    const res = construirPayloadMicrotarea2Min(
+      { titulo: 'Tomar T4', origen: 'Diario', origen_id: 'page-1' },
+      '2026-12-01',
+      3
+    );
+    expect(res.ok).toBe(true);
+    expect(res.payload.microtareas_2min).toBe(4);
   });
 });
