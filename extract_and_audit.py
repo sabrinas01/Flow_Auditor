@@ -2661,6 +2661,28 @@ def actualizar_energia_salud(datos):
     print(f"✅ [ACTUALIZAR ENERGIA SALUD]: '{datos.get('nombre')}' ({page_id}) actualizada.")
 
 
+def _texto_propiedad(prop):
+    """Extrae texto plano desde una propiedad title o rich_text de Notion."""
+    if not isinstance(prop, dict):
+        return ""
+    items = prop.get("title") if "title" in prop else prop.get("rich_text")
+    return "".join(t.get("plain_text", "") for t in (items or [])).strip()
+
+
+def _fecha_propiedad(prop):
+    """Extrae el valor date.start de una propiedad date de Notion."""
+    if not isinstance(prop, dict):
+        return ""
+    return ((prop.get("date") or {}).get("start") or "").strip()
+
+
+def _select_propiedad(prop):
+    """Extrae el nombre de una propiedad select de Notion."""
+    if not isinstance(prop, dict):
+        return ""
+    return ((prop.get("select") or {}).get("name") or "").strip()
+
+
 def sincronizar_foco_diario():
     """Inyecta el historial de 🎯 Foco & Intención Diaria en inicio.html."""
     ini_path = BASE_DIR / "inicio.html"
@@ -2747,7 +2769,8 @@ def _construir_propiedades_foco_diario(datos):
         p = prioridades[idx - 1] if idx - 1 < len(prioridades) and isinstance(prioridades[idx - 1], dict) else {}
         texto = (p.get("texto") or "").strip()
         tag = (p.get("tag") or "").strip()
-        hecha = bool(p.get("hecha")) if texto else False
+        hecha_val = p.get("hecha") if "hecha" in p else p.get("hecho")
+        hecha = bool(hecha_val) if texto else False
         props[f"Prioridad {idx}"] = {"rich_text": [{"text": {"content": texto}}] if texto else []}
         props[f"Etiqueta {idx}"] = {"select": {"name": tag}} if (texto and tag) else {"select": None}
         props[f"Hecha {idx}"] = {"checkbox": hecha}

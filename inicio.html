@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" class="h-full">
 <head>
     <meta charset="UTF-8">
@@ -797,9 +797,9 @@
             modoFocus: true,
             dirty: false,
             prioridades: [
-                { texto: "Caminata somática & pausa de respiración", tag: "Meta física", hecho: false },
-                { texto: "Cerrar definiciones claves del día", tag: "Meta mental", hecho: false },
-                { texto: "", tag: "Meta social/espiritual", hecho: false },
+                { texto: "Caminata somática & pausa de respiración", tag: "Meta física", hecha: false },
+                { texto: "Cerrar definiciones claves del día", tag: "Meta mental", hecha: false },
+                { texto: "", tag: "Meta social/espiritual", hecha: false },
             ],
         };
         const RECOMENDACIONES_FOCO = {
@@ -853,7 +853,7 @@
                                 return {
                                     texto: p.texto || "",
                                     tag: FOCO_ETIQUETAS.includes(p.tag) ? p.tag : FOCO_ETIQUETAS[i],
-                                    hecho: Boolean(p.hecho),
+                                    hecha: Boolean(p.hecha ?? p.hecho),
                                 };
                             }),
                         };
@@ -876,7 +876,7 @@
                         return {
                             texto: p.texto || "",
                             tag: FOCO_ETIQUETAS.includes(p.tag) ? p.tag : FOCO_ETIQUETAS[i],
-                            hecho: Boolean(p.hecho),
+                            hecha: Boolean(p.hecha ?? p.hecho),
                         };
                     }),
                 };
@@ -931,7 +931,7 @@
             const activas = data.prioridades
                 .map((p, idx) => ({ ...p, idx }))
                 .filter((p) => (p.texto || "").trim().length > 0);
-            const hechas = activas.filter((p) => p.hecho).length;
+            const hechas = activas.filter((p) => p.hecha).length;
             document.getElementById("inicio-foco-prio-count").textContent = `${hechas} de ${activas.length} completadas`;
 
             const cont = document.getElementById("inicio-foco-prioridades");
@@ -941,9 +941,9 @@
             }
             cont.innerHTML = activas.map((p) => `
                 <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#18181d] border border-white/[0.06] cursor-pointer hover:border-white/20 transition-colors">
-                    <input type="checkbox" ${p.hecho ? "checked" : ""} onchange="togglePrioridadFocoInicio(${p.idx})" class="mt-0.5 rounded border-white/20 bg-[#131313] text-[#83da85]" />
+                    <input type="checkbox" ${p.hecha ? "checked" : ""} onchange="togglePrioridadFocoInicio(${p.idx})" class="mt-0.5 rounded border-white/20 bg-[#131313] text-[#83da85]" />
                     <div class="min-w-0 flex-1 space-y-1">
-                        <p class="text-[13px] font-semibold ${p.hecho ? "line-through text-[#8e8e93]" : "text-white"} truncate">${escapeHtml(p.texto)}</p>
+                        <p class="text-[13px] font-semibold ${p.hecha ? "line-through text-[#8e8e93]" : "text-white"} truncate">${escapeHtml(p.texto)}</p>
                         ${p.tag ? `<span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${_colorEtiquetaFoco(p.tag)}">${escapeHtml(p.tag)}</span>` : ""}
                     </div>
                 </label>
@@ -953,7 +953,7 @@
         function togglePrioridadFocoInicio(idx) {
             const data = _leerFocoDiario();
             if (!data.prioridades[idx]) return;
-            data.prioridades[idx].hecho = !data.prioridades[idx].hecho;
+            data.prioridades[idx].hecha = !data.prioridades[idx].hecha;
             data.dirty = true;
             _guardarFocoStorage(data);
             renderizarFocoInicio();
@@ -994,7 +994,7 @@
                 modoFocus: document.getElementById("foco-modo-somatico").checked,
                 dirty: dirtyFlag,
                 prioridades: [0, 1, 2].map((i) => ({
-                    hecho: document.getElementById(`foco-p${i}-check`).checked,
+                    hecha: document.getElementById(`foco-p${i}-check`).checked,
                     texto: (document.getElementById(`foco-p${i}-text`).value || "").trim(),
                     tag: document.getElementById(`foco-p${i}-tag`).value || FOCO_ETIQUETAS[i],
                 })),
@@ -1032,8 +1032,8 @@
             document.getElementById("foco-input-intencion").value = data.intencion || "";
             actualizarContadorFoco();
             [0, 1, 2].forEach((i) => {
-                const p = data.prioridades[i] || { texto: "", tag: FOCO_ETIQUETAS[i], hecho: false };
-                document.getElementById(`foco-p${i}-check`).checked = Boolean(p.hecho);
+                const p = data.prioridades[i] || { texto: "", tag: FOCO_ETIQUETAS[i], hecha: false };
+                document.getElementById(`foco-p${i}-check`).checked = Boolean(p.hecha ?? p.hecho);
                 document.getElementById(`foco-p${i}-text`).value = p.texto || "";
                 document.getElementById(`foco-p${i}-tag`).value = FOCO_ETIQUETAS.includes(p.tag) ? p.tag : FOCO_ETIQUETAS[i];
             });
@@ -1232,7 +1232,7 @@
                         <p class="text-[14px] font-semibold text-white italic">"${escapeHtml(r.intencion || "")}"</p>
                         ${prios.length ? `<div class="space-y-1.5">${prios.map((p) => `
                             <div class="flex items-center justify-between gap-2 text-[12px]">
-                                <span class="${p.hecho ? "text-[#83da85]" : "text-[#e5e2e1]"} truncate">${p.hecho ? "✓" : "○"} ${escapeHtml(p.texto)}</span>
+                                <span class="${p.hecha ? "text-[#83da85]" : "text-[#e5e2e1]"} truncate">${p.hecha ? "✓" : "○"} ${escapeHtml(p.texto)}</span>
                                 ${p.tag ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase flex-shrink-0 ${_colorEtiquetaFoco(p.tag)}">${escapeHtml(p.tag)}</span>` : ""}
                             </div>
                         `).join("")}</div>` : ""}
@@ -1284,7 +1284,7 @@
                 prioridades: [0, 1, 2].map((i) => ({
                     texto: (reg.prioridades && reg.prioridades[i] && reg.prioridades[i].texto) || "",
                     tag: (reg.prioridades && reg.prioridades[i] && reg.prioridades[i].tag) || FOCO_ETIQUETAS[i],
-                    hecho: false,
+                    hecha: false,
                 })),
             };
             _guardarFocoStorage(nuevo);
@@ -1300,7 +1300,7 @@
             const pref = `${_calAnioFoco}-${String(_calMesFoco + 1).padStart(2, "0")}`;
             const delMes = lista.filter((r) => (r.fecha || "").startsWith(pref));
             const metasTot = delMes.reduce((a, r) => a + (r.prioridades || []).filter((p) => (p.texto || "").trim()).length, 0);
-            const metasOk = delMes.reduce((a, r) => a + (r.prioridades || []).filter((p) => (p.texto || "").trim() && p.hecho).length, 0);
+            const metasOk = delMes.reduce((a, r) => a + (r.prioridades || []).filter((p) => (p.texto || "").trim() && p.hecha).length, 0);
             const diasMes = new Date(_calAnioFoco, _calMesFoco + 1, 0).getDate();
             const cob = Math.round((delMes.length / diasMes) * 100);
             const ciclo = _inferirCicloActual();
@@ -1343,7 +1343,7 @@
                         <p class="text-xs font-bold text-[#ffb961]">${escapeHtml(selReg.fecha)} · ${escapeHtml(selReg.fase_ciclo || "Ciclo")}${selReg.dia_ciclo ? ` D${selReg.dia_ciclo}` : ""}</p>
                         <p class="text-sm font-semibold text-white italic">"${escapeHtml(selReg.intencion || "")}"</p>
                     </div>
-                    <div class="space-y-1.5">${prios.map((p) => `<p class="text-xs ${p.hecho ? "text-[#83da85]" : "text-[#e5e2e1]"}">${p.hecho ? "✓" : "○"} ${escapeHtml(p.texto)}</p>`).join("") || '<p class="text-xs text-[#8e8e93]">Sin prioridades</p>'}</div>
+                    <div class="space-y-1.5">${prios.map((p) => `<p class="text-xs ${p.hecha ? "text-[#83da85]" : "text-[#e5e2e1]"}">${p.hecha ? "✓" : "○"} ${escapeHtml(p.texto)}</p>`).join("") || '<p class="text-xs text-[#8e8e93]">Sin prioridades</p>'}</div>
                     <button type="button" onclick="duplicarFocoAHoy('${escapeHtml(selReg.fecha)}')" class="w-full py-2 rounded-lg bg-[#232326] hover:bg-[#2d2d32] text-xs font-bold text-white">Duplicar a hoy</button>
                 `;
             }
