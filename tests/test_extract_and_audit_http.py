@@ -666,3 +666,59 @@ def test_agenda_personal_sin_archivo_no_rompe_nada(tmp_path, monkeypatch):
 
     assert 'const timestampLocalStr = "";' not in (tmp_path / "recordatorios-diarios.html").read_text(encoding="utf-8")
     assert not (tmp_path / "agenda-personal.html").exists()
+
+
+def test_construir_propiedades_time_block_agrega_relacion_y_estado_anterior():
+    uuid_diario = "a61a38bb-7a6e-8251-a386-01779b0bd382"
+    props = extract_and_audit._construir_propiedades_time_block({
+        "titulo": "Tomar T4",
+        "fecha": "2026-12-01",
+        "origen": "Diario",
+        "origen_id": uuid_diario,
+        "estado_anterior": "Sin empezar",
+        "completado": True,
+    })
+    assert props["📌 Recordatorio diario"] == {"relation": [{"id": uuid_diario}]}
+    assert props["Origen ID"] == {"rich_text": [{"text": {"content": uuid_diario}}]}
+    assert props["Estado anterior"] == {"rich_text": [{"text": {"content": "Sin empezar"}}]}
+
+
+def test_actualizar_time_block_sync_origen_diario_y_meta():
+    llamadas = []
+
+    def fake_req(metodo, url, body, etiqueta):
+        llamadas.append((metodo, url, body, etiqueta))
+        return {"id": "ok"}
+
+    uuid_tb = "11111111-1111-1111-1111-111111111111"
+    uuid_diario = "22222222-2222-2222-2222-222222222222"
+    uuid_foco = "33333333-3333-3333-3333-333333333333"
+
+    with patch.object(extract_and_audit, "_ejecutar_request_notion", side_effect=fake_req):
+        extract_and_audit.actualizar_time_block({
+            "page_id": uuid_tb,
+            "titulo": "Tomar T4",
+            "fecha": "2026-12-01",
+            "origen": "Diario",
+            "origen_id": uuid_diario,
+            "completado": True,
+            "estado_anterior": "Sin empezar",
+            "sync_origen": True,
+        })
+        extract_and_audit.actualizar_time_block({
+            "page_id": uuid_tb,
+            "titulo": "Meta 2",
+            "fecha": "2026-12-01",
+            "origen": "Meta",
+            "origen_id": "meta:2026-12-01:1",
+            "foco_page_id": uuid_foco,
+            "completado": True,
+            "sync_origen": True,
+        })
+
+    assert len(llamadas) == 4
+    assert llamadas[1][1].endswith(uuid_diario)
+    assert llamadas[1][2] == {"properties": {"Estado": {"status": {"name": "Hecha"}}}}
+    assert llamadas[3][1].endswith(uuid_foco)
+    assert llamadas[3][2] == {"properties": {"Hecha 2": {"checkbox": True}}}
+

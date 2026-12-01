@@ -2824,6 +2824,92 @@ def _extraer_constante_json_html(html_path, nombre_const, default):
         return default
 
 
+_TB_ORIGEN_RELACION = {
+    "Diario": "📌 Recordatorio diario",
+    "Varios": "📝 Recordatorio varios",
+    "Agenda": "📅 Evento / Recordatorio único",
+    "Meta": "🎯 Meta (Foco diario)",
+}
+
+_TB_ESTADOS_COMPLETADOS = {
+    "hecha",
+    "hecho",
+    "completada",
+    "completado",
+    "asisti",
+    "hecha por otra persona",
+    "no necesaria",
+    "⏭️ no necesaria",
+    "no necesario",
+}
+
+
+def _es_uuid_notion(valor):
+    v = (valor or "").strip().replace("-", "")
+    return len(v) == 32 and all(c in "0123456789abcdefABCDEF" for c in v)
+
+
+def _es_estado_completado_notion(estado):
+    return (estado or "").strip().lower() in _TB_ESTADOS_COMPLETADOS
+
+
+def _resolver_foco_page_id_por_fecha(fecha, cache_foco=None):
+    fecha_clean = (fecha or "").strip()[:10]
+    if not fecha_clean:
+        return ""
+    if cache_foco is not None and fecha_clean in cache_foco:
+        return cache_foco[fecha_clean].get("id", "")
+    if not DB_FOCO_DIARIO:
+        return ""
+    try:
+        resultados, _ = _consultar_bd_salud(DB_FOCO_DIARIO, "FOCO DIARIO", paginar=True)
+        for p in resultados:
+            pr = p.get("properties", {})
+            f_str = (((pr.get("Fecha") or {}).get("date") or {}).get("start") or "")[:10]
+            if f_str == fecha_clean:
+                return p.get("id", "")
+    except Exception:
+        pass
+    return ""
+
+
+def _extraer_target_id_time_block(origen, origen_id, fecha="", foco_page_id="", cache_foco=None):
+    oid = (origen_id or "").strip()
+    if origen in ("Diario", "Varios", "Agenda"):
+        return (oid if _es_uuid_notion(oid) else ""), None
+    if origen == "Meta":
+        if oid.startswith("meta:"):
+            partes = oid.split(":")
+            if len(partes) >= 3:
+                try:
+                    meta_idx = int(partes[2]) + 1
+                except ValueError:
+                    meta_idx = None
+                f_id = (foco_page_id or "").strip()
+                if not _es_uuid_notion(f_id):
+                    f_id = _resolver_foco_page_id_por_fecha(partes[1] or fecha, cache_foco=cache_foco)
+                return (f_id if _es_uuid_notion(f_id) else ""), meta_idx
+        if _es_uuid_notion(oid):
+            return oid, None
+    return "", None
+
+
+def _consultar_pagina_notion_silencioso(page_id):
+    if not NOTION_API_KEY or not _es_uuid_notion(page_id):
+        return None
+    try:
+        r = requests.get(
+            f"https://api.notion.com/v1/pages/{page_id}",
+            headers={"Authorization": f"Bearer {NOTION_API_KEY}", "Notion-Version": "2022-06-28"},
+            timeout=10,
+        )
+        if r.status_code == 200:
+            return r.json()
+    except Exception:
+        pass
+    return None
+
+
 def sincronizar_time_blocks():
     """Inyecta registros de ⏱️ Time Blocks y la bandeja de cards del día en inicio.html."""
     ini_path = BASE_DIR / "inicio.html"
@@ -2843,20 +2929,87 @@ def sincronizar_time_blocks():
         "agendaManana": _extraer_constante_json_html(BASE_DIR / "agenda-personal.html", "agendaEventosManana", []),
     }
 
+    # Mapa rápido de estados conocidos desde Foco Diario (Metas)
+    cache_foco = {}
+    for item in _extraer_constante_json_html(ini_path, "inicioFocoHistorial", []):
+        if isinstance(item, dict) and item.get("fecha"):
+            cache_foco[str(item["fecha"])[:10]] = item
+
     blocks = []
     if DB_TIME_BLOCKS:
         resultados, _ = _consultar_bd_salud(DB_TIME_BLOCKS, "TIME BLOCKS", paginar=True)
+        cache_paginas = {}
         for p in resultados:
             pr = p.get("properties", {})
+            origen = ((pr.get("Origen") or {}).get("select") or {}).get("name") or "Manual"
+            origen_id = "".join(t.get("plain_text", "") for t in (pr.get("Origen ID") or {}).get("rich_text", []))
+            fecha = ((pr.get("Fecha") or {}).get("date") or {}).get("start") or ""
+            completado = bool((pr.get("Completado") or {}).get("checkbox"))
+            estado_anterior = "".join(t.get("plain_text", "") for t in (pr.get("Estado anterior") or {}).get("rich_text", []))
+
+            # Leer relación directa si existe (prioridad sobre Origen ID de texto)
+            rel_prop = _TB_ORIGEN_RELACION.get(origen)
+            rel_items = ((pr.get(rel_prop) or {}).get("relation") or []) if rel_prop else []
+            rel_id = rel_items[0].get("id", "") if rel_items and isinstance(rel_items[0], dict) else ""
+
+            estado_origen_actual = ""
+            if origen in ("Diario", "Varios", "Agenda"):
+                target_id = rel_id or (origen_id if _es_uuid_notion(origen_id) else "")
+                if target_id:
+                    if target_id not in cache_paginas:
+                        cache_paginas[target_id] = _consultar_pagina_notion_silencioso(target_id)
+                    pg = cache_paginas[target_id]
+                    if pg:
+                        st_prop = (pg.get("properties") or {}).get("Estado") or {}
+                        st_data = st_prop.get("status") or st_prop.get("select") or {}
+                        estado_origen_actual = st_data.get("name") or ""
+                        if estado_origen_actual:
+                            es_hecha_origen = _es_estado_completado_notion(estado_origen_actual)
+                            if es_hecha_origen != completado:
+                                completado = es_hecha_origen
+                                try:
+                                    _ejecutar_request_notion(
+                                        "PATCH",
+                                        f"https://api.notion.com/v1/pages/{p.get('id', '')}",
+                                        {"properties": {"Completado": {"checkbox": completado}}},
+                                        "SYNC INVERSA TIME BLOCK",
+                                    )
+                                except SystemExit:
+                                    pass
+            elif origen == "Meta" and origen_id.startswith("meta:"):
+                partes = origen_id.split(":")
+                f_meta = partes[1] if len(partes) > 1 else fecha[:10]
+                try:
+                    idx_meta = int(partes[2]) if len(partes) > 2 else -1
+                except ValueError:
+                    idx_meta = -1
+                foco_dia = cache_foco.get(f_meta[:10])
+                if foco_dia and 0 <= idx_meta < len(foco_dia.get("prioridades") or []):
+                    hecha_meta = bool(foco_dia["prioridades"][idx_meta].get("hecha"))
+                    estado_origen_actual = "Hecha" if hecha_meta else "Pendiente"
+                    if hecha_meta != completado:
+                        completado = hecha_meta
+                        try:
+                            _ejecutar_request_notion(
+                                "PATCH",
+                                f"https://api.notion.com/v1/pages/{p.get('id', '')}",
+                                {"properties": {"Completado": {"checkbox": completado}}},
+                                "SYNC INVERSA TIME BLOCK META",
+                            )
+                        except SystemExit:
+                            pass
+
             blocks.append({
                 "id": p.get("id", ""),
                 "titulo": "".join(t.get("plain_text", "") for t in (pr.get("Título") or {}).get("title", [])) or "Bloque",
-                "fecha": ((pr.get("Fecha") or {}).get("date") or {}).get("start") or "",
+                "fecha": fecha,
                 "inicio_min": (pr.get("Inicio min") or {}).get("number"),
                 "fin_min": (pr.get("Fin min") or {}).get("number"),
-                "origen": ((pr.get("Origen") or {}).get("select") or {}).get("name") or "Manual",
-                "origen_id": "".join(t.get("plain_text", "") for t in (pr.get("Origen ID") or {}).get("rich_text", [])),
-                "completado": bool((pr.get("Completado") or {}).get("checkbox")),
+                "origen": origen,
+                "origen_id": origen_id,
+                "completado": completado,
+                "estado_anterior": estado_anterior,
+                "estado_origen_actual": estado_origen_actual,
                 "nota": "".join(t.get("plain_text", "") for t in (pr.get("Nota") or {}).get("rich_text", [])),
             })
 
@@ -2888,6 +3041,8 @@ def _construir_propiedades_time_block(datos):
         print("❌ [TIME BLOCK]: falta título.")
         sys.exit(1)
     fecha = (datos.get("fecha") or "").strip() or datetime.now(ZONA_ARGENTINA).strftime("%Y-%m-%d")
+    origen = (datos.get("origen") or "").strip()
+    origen_id = datos.get("origen_id")
     props = {
         "Título": {"title": [{"text": {"content": titulo[:160]}}]},
         "Fecha": {"date": {"start": fecha}},
@@ -2897,12 +3052,26 @@ def _construir_propiedades_time_block(datos):
         props["Inicio min"] = {"number": int(datos["inicio_min"])}
     if datos.get("fin_min") is not None:
         props["Fin min"] = {"number": int(datos["fin_min"])}
-    if datos.get("origen"):
-        props["Origen"] = {"select": {"name": datos["origen"]}}
-    if datos.get("origen_id") is not None:
-        props["Origen ID"] = {"rich_text": [{"text": {"content": str(datos["origen_id"])}}] if datos["origen_id"] else []}
+    if origen:
+        props["Origen"] = {"select": {"name": origen}}
+    if origen_id is not None:
+        props["Origen ID"] = {"rich_text": [{"text": {"content": str(origen_id)}}] if origen_id else []}
     if datos.get("nota") is not None:
         props["Nota"] = {"rich_text": [{"text": {"content": str(datos["nota"])}}] if datos["nota"] else []}
+    if datos.get("estado_anterior") is not None:
+        est_ant = str(datos.get("estado_anterior") or "").strip()
+        props["Estado anterior"] = {"rich_text": [{"text": {"content": est_ant[:80]}}] if est_ant else []}
+
+    rel_prop = _TB_ORIGEN_RELACION.get(origen)
+    if rel_prop and origen_id:
+        target_id, _ = _extraer_target_id_time_block(
+            origen,
+            str(origen_id),
+            fecha=fecha,
+            foco_page_id=datos.get("foco_page_id") or "",
+        )
+        if target_id:
+            props[rel_prop] = {"relation": [{"id": target_id}]}
     return props
 
 
@@ -2923,6 +3092,38 @@ def actualizar_time_block(datos):
     props = _construir_propiedades_time_block(datos)
     _ejecutar_request_notion("PATCH", f"https://api.notion.com/v1/pages/{page_id}", {"properties": props}, "ACTUALIZAR TIME BLOCK")
     print(f"✅ [TIME BLOCK]: '{datos.get('titulo')}' ({page_id}) actualizado.")
+
+    if datos.get("sync_origen"):
+        origen = (datos.get("origen") or "").strip()
+        origen_id = str(datos.get("origen_id") or "").strip()
+        fecha = (datos.get("fecha") or "").strip()
+        completado = bool(datos.get("completado"))
+        target_id, meta_num = _extraer_target_id_time_block(
+            origen,
+            origen_id,
+            fecha=fecha,
+            foco_page_id=datos.get("foco_page_id") or "",
+        )
+        if not target_id:
+            print(f"❌ [SYNC ORIGEN TIME BLOCK]: no se encontró ID válido para origen '{origen}' ({origen_id}).")
+            sys.exit(1)
+        if origen in ("Diario", "Varios", "Agenda"):
+            estado_obj = "Hecha" if completado else ((datos.get("estado_destino") or datos.get("estado_anterior") or "Sin empezar").strip() or "Sin empezar")
+            _ejecutar_request_notion(
+                "PATCH",
+                f"https://api.notion.com/v1/pages/{target_id}",
+                {"properties": {"Estado": {"status": {"name": estado_obj}}}},
+                f"SYNC ORIGEN {origen.upper()}",
+            )
+            print(f"✅ [SYNC ORIGEN TIME BLOCK]: '{origen}' ({target_id}) → '{estado_obj}'.")
+        elif origen == "Meta" and meta_num in (1, 2, 3):
+            _ejecutar_request_notion(
+                "PATCH",
+                f"https://api.notion.com/v1/pages/{target_id}",
+                {"properties": {f"Hecha {meta_num}": {"checkbox": completado}}},
+                "SYNC ORIGEN META",
+            )
+            print(f"✅ [SYNC ORIGEN TIME BLOCK]: Meta 'Hecha {meta_num}' ({target_id}) → {completado}.")
 
 
 def sincronizar_agenda_personal(timestamps, app_version):

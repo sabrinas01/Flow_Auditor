@@ -9,6 +9,10 @@ const {
   asignarColumnasSolapamiento,
   calcularAlertaSinPausa,
   construirBandejaCards,
+  esBloqueVinculado,
+  resolverTransicionCompletado,
+  upsertRespaldoSyncTB,
+  removerRespaldoSyncTB,
   construirPayloadTimeBlock,
 } = require('../../src/utils/time_blocking_logic.js');
 
@@ -88,5 +92,34 @@ describe('time_blocking_logic', () => {
     const ok = construirPayloadTimeBlock({ titulo: 'Foco', fecha: '2026-12-01', inicio_min: 600, fin_min: 600, origen: 'Meta' });
     expect(ok.ok).toBe(true);
     expect(ok.payload.fin_min).toBe(615);
+  });
+
+  test('esBloqueVinculado y resolverTransicionCompletado manejan completado y reversión', () => {
+    const manual = { id: 'm1', origen: 'Manual', origen_id: '', completado: false };
+    expect(esBloqueVinculado(manual)).toBe(false);
+
+    const diario = { id: 'd1', origen: 'Diario', origen_id: 'page-1', completado: false, estado_origen_actual: 'En ejecución' };
+    expect(esBloqueVinculado(diario)).toBe(true);
+    const t1 = resolverTransicionCompletado(diario);
+    expect(t1.nuevoCompletado).toBe(true);
+    expect(t1.estadoAnterior).toBe('En ejecución');
+    expect(t1.estadoDestino).toBe('Hecha');
+    expect(t1.esReversion).toBe(false);
+
+    const diarioHecho = { ...diario, completado: true, estado_anterior: 'En ejecución' };
+    const t2 = resolverTransicionCompletado(diarioHecho);
+    expect(t2.nuevoCompletado).toBe(false);
+    expect(t2.estadoDestino).toBe('En ejecución');
+    expect(t2.esReversion).toBe(true);
+  });
+
+  test('upsertRespaldoSyncTB y removerRespaldoSyncTB administran cola de reintentos', () => {
+    let cola = upsertRespaldoSyncTB([], { blockId: 'b1', titulo: 'Revisar', error: '500' });
+    expect(cola).toHaveLength(1);
+    expect(cola[0].intentos).toBe(1);
+    cola = upsertRespaldoSyncTB(cola, { blockId: 'b1', error: 'timeout' });
+    expect(cola).toHaveLength(1);
+    expect(cola[0].intentos).toBe(2);
+    expect(removerRespaldoSyncTB(cola, 'b1')).toEqual([]);
   });
 });
