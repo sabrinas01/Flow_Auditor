@@ -2831,7 +2831,7 @@ def sincronizar_time_blocks():
         return
 
     diarios_hoy = [
-        t for t in _extraer_constante_json_html(BASE_DIR / "index.html", "tareasDiariasHoy", [])
+        t for t in _extraer_constante_json_html(BASE_DIR / "recordatorios-diarios.html", "tareasDiariasHoy", [])
         if "sin empezar" in (t.get("estado") or "").lower()
     ]
     tray_data = {

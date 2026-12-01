@@ -186,7 +186,7 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
   if (focoDia && Array.isArray(focoDia.prioridades)) {
     focoDia.prioridades.forEach((p, idx) => {
       const txt = (p && p.texto ? p.texto : "").trim();
-      if (!txt) return;
+      if (!txt || p.hecha) return;
       const oid = `meta:${fechaSel}:${idx}`;
       cards.push({
         uid: oid,

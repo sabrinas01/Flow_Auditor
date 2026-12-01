@@ -67,14 +67,19 @@ describe('time_blocking_logic', () => {
         { id: 'e2', nombre: 'Llamar banco', inicio: '2026-12-01', fin: null },
       ],
     };
-    const foco = { prioridades: [{ texto: 'Movilidad', tag: 'Meta física', hecha: false }] };
+    const foco = {
+      prioridades: [
+        { texto: 'Movilidad', tag: 'Meta física', hecha: false },
+        { texto: 'Ya hecha', tag: 'Meta mental', hecha: true },
+      ],
+    };
     const bloquesDia = [{ id: 'tb1', origen_id: 'd1' }];
 
     const res = construirBandejaCards(tray, foco, bloquesDia, '2026-12-01', '2026-12-01');
     expect(res.eventosPrecolocados).toHaveLength(1);
     expect(res.eventosPrecolocados[0].inicio_min).toBe(600);
     expect(res.cards.find((c) => c.origen_id === 'd1').enGrilla).toBe(true);
-    expect(res.cards.find((c) => c.origen === 'Meta').titulo).toBe('Movilidad');
+    expect(res.cards.filter((c) => c.origen === 'Meta').map((c) => c.titulo)).toEqual(['Movilidad']);
     expect(res.cards.find((c) => c.origen_id === 'e2').subtitulo).toBe('Sin hora fija');
   });
 
