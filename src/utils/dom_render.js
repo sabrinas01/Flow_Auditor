@@ -268,7 +268,11 @@ function mostrarToast(mensaje, tipo = "success") {
   if (!cont) {
     cont = document.createElement("div");
     cont.id = "asistente-toast-container";
-    cont.className = "fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-xs pointer-events-none";
+    cont.className = "fixed bottom-16 right-5 z-[70] flex flex-col items-end gap-2 max-w-xs pointer-events-none";
+    cont.style.right = "20px";
+    cont.style.left = "auto";
+    cont.style.bottom = "68px";
+    cont.style.zIndex = "70";
     document.body.appendChild(cont);
   }
   const estilos = {
