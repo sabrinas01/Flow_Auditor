@@ -54,6 +54,7 @@ jobs:
           NOTION_DB_FORMACIONES: ${{ secrets.NOTION_DB_FORMACIONES }}
           NOTION_DB_SALUD_ENERGIA: ${{ secrets.NOTION_DB_SALUD_ENERGIA }}
           NOTION_DB_FOCO_DIARIO: ${{ secrets.NOTION_DB_FOCO_DIARIO }}
+          NOTION_DB_TIME_BLOCKS: ${{ secrets.NOTION_DB_TIME_BLOCKS }}
           ACCION_NOTION_PAYLOAD: ${{ toJson(github.event.client_payload) }}
         run: python extract_and_audit.py
 

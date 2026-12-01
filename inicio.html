@@ -277,6 +277,63 @@
                 </div>
             </section>
 
+            <!-- TIME BLOCKING DIARIO (00:00 - 23:45) -->
+            <section id="widget-time-blocking" class="glass-card rounded-2xl p-5 sm:p-7 border-l-4 border-l-[#38bdf8] space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-label-caps text-[#38bdf8] tracking-widest uppercase">⏱️ Time Blocking Diario · 00:00 – 23:45 (15 min)</p>
+                        <h2 class="text-xl font-headline-md font-extrabold text-white">Planificador horario del día</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex items-center rounded-xl bg-[#18181d] border border-white/[0.08] p-1 gap-1">
+                            <button id="tb-btn-ayer" type="button" onclick="cambiarDiaTimeBlock(-1)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all">← Ayer</button>
+                            <button id="tb-btn-hoy" type="button" onclick="cambiarDiaTimeBlock(0)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#38bdf8] text-[#082f49] transition-all">Hoy</button>
+                            <button id="tb-btn-manana" type="button" onclick="cambiarDiaTimeBlock(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all">Mañana →</button>
+                        </div>
+                        <button type="button" onclick="abrirModalBloqueManual(redondearSlot15(new Date().getHours()*60 + new Date().getMinutes(), false))" class="px-3.5 py-2 rounded-xl bg-[#18181d] hover:bg-[#232326] border border-white/[0.1] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all">
+                            <span class="material-symbols-outlined text-[16px] text-[#ffb961]">add</span>
+                            <span>Bloque manual</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tb-alerta-sin-pausa" class="hidden px-4 py-2.5 rounded-xl bg-[#ffb961]/15 border border-[#ffb961]/40 text-[#ffb961] text-xs font-semibold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">warning</span>
+                    <span id="tb-alerta-sin-pausa-txt">Llevás más de 2 hs seguidas bloqueadas sin pausa — sumá un respiro de 15 min.</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- BANDEJA DE CARDS -->
+                    <div class="lg:col-span-4 rounded-2xl bg-[#18181d] border border-white/[0.06] p-4 space-y-3 flex flex-col">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest uppercase">Bandeja de Cards</p>
+                            <span id="tb-bandeja-count" class="text-[11px] font-bold text-[#38bdf8]">0 ítems</span>
+                        </div>
+                        <div id="tb-filtros" class="flex flex-wrap gap-1.5"></div>
+                        <p id="tb-seleccion-hint" class="text-[11px] text-[#8e8e93]">Arrastrá o tocá una card y luego tocá un horario en la grilla.</p>
+                        <div id="tb-bandeja-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-1 flex-1"></div>
+                    </div>
+
+                    <!-- GRILLA HORARIA 00:00 - 23:45 -->
+                    <div class="lg:col-span-8 rounded-2xl bg-[#111115] border border-white/[0.08] overflow-hidden flex flex-col">
+                        <div class="px-4 py-2.5 bg-[#18181d] border-b border-white/[0.06] flex items-center justify-between text-xs">
+                            <span id="tb-fecha-label" class="font-bold text-white">Hoy</span>
+                            <span class="text-[11px] text-[#8e8e93]">Tocá un espacio libre para crear bloque manual · Arrastrá bordes para ajustar duración</span>
+                        </div>
+                        <div id="tb-grid-scroll" class="h-[560px] overflow-y-auto relative select-none">
+                            <div id="tb-timeline" class="relative" style="height: 2112px;">
+                                <div id="tb-slots-layer" class="absolute inset-0"></div>
+                                <div id="tb-now-line" class="hidden absolute left-14 right-2 z-20 pointer-events-none flex items-center">
+                                    <span class="w-2 h-2 rounded-full bg-[#ff5f52] -ml-1"></span>
+                                    <div class="flex-1 h-[2px] bg-[#ff5f52] shadow-[0_0_8px_#ff5f52]"></div>
+                                </div>
+                                <div id="tb-blocks-layer" class="absolute top-0 bottom-0 left-16 right-2 pointer-events-none z-10"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- ACCESOS DIRECTOS (GRILLA 2 COLUMNAS) -->
             <section id="widget-accesos-inicio" class="space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -708,14 +765,71 @@
         </div>
     </div>
 
+    <!-- MODAL BLOQUE MANUAL TIME BLOCKING -->
+    <div id="modal-tb-manual" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="cerrarModalTBManual()">
+        <div class="w-full max-w-md rounded-2xl bg-[#111115] border border-white/[0.12] p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-label-caps text-[#ffb961] tracking-widest uppercase">⏱️ Time Blocking</p>
+                    <h3 class="text-[18px] font-bold text-white">Nuevo bloque manual</h3>
+                </div>
+                <button type="button" onclick="cerrarModalTBManual()" class="p-1.5 rounded-lg hover:bg-white/10 text-[#8e8e93] hover:text-white">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+            <div class="space-y-2">
+                <p class="text-[11px] font-semibold text-[#8e8e93]">Presets rápidos</p>
+                <div id="tb-manual-presets" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <form onsubmit="return guardarBloqueManualTB(event)" class="space-y-3">
+                <div>
+                    <label for="tb-manual-titulo" class="block text-xs font-semibold text-[#8e8e93] mb-1">Actividad *</label>
+                    <input id="tb-manual-titulo" type="text" required maxlength="140" placeholder="Ej. Descanso, Almuerzo, Actividad no planeada..." class="w-full bg-[#18181d] border border-white/[0.1] rounded-lg px-3 py-2.5 text-[13px] text-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="tb-manual-inicio" class="block text-xs font-semibold text-[#8e8e93] mb-1">Inicio</label>
+                        <select id="tb-manual-inicio" class="w-full bg-[#18181d] border border-white/[0.1] rounded-lg px-3 py-2 text-[13px] text-white"></select>
+                    </div>
+                    <div>
+                        <label for="tb-manual-fin" class="block text-xs font-semibold text-[#8e8e93] mb-1">Fin</label>
+                        <select id="tb-manual-fin" class="w-full bg-[#18181d] border border-white/[0.1] rounded-lg px-3 py-2 text-[13px] text-white"></select>
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="cerrarModalTBManual()" class="flex-1 py-2.5 rounded-xl bg-[#1c1c1f] text-white text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#ffb961] text-[#2b1700] text-xs font-extrabold">Agregar bloque</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL AVISO DE SOLAPAMIENTO -->
+    <div id="modal-tb-solapamiento" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="resolverSolapamientoTB(false)">
+        <div class="w-full max-w-md rounded-2xl bg-[#111115] border border-[#ffb961]/40 p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center gap-2.5 text-[#ffb961]">
+                <span class="material-symbols-outlined text-[24px]">warning</span>
+                <h3 class="text-[17px] font-bold text-white">Horario superpuesto</h3>
+            </div>
+            <p id="tb-solapamiento-msg" class="text-[13px] text-[#e5e2e1] leading-relaxed"></p>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="resolverSolapamientoTB(false)" class="flex-1 py-2.5 rounded-xl bg-[#1c1c1f] text-white text-xs font-semibold">Cancelar</button>
+                <button type="button" onclick="resolverSolapamientoTB(true)" class="flex-1 py-2.5 rounded-xl bg-[#ffb961] text-[#2b1700] text-xs font-extrabold">Permitir solapamiento</button>
+            </div>
+        </div>
+    </div>
+
     <script src="./src/utils/dashboard_logic.js"></script>
     <script src="./src/utils/dom_render.js"></script>
     <script src="./src/utils/salud_logic.js"></script>
     <script src="./src/utils/notion_write.js"></script>
+    <script src="./src/utils/time_blocking_logic.js"></script>
     <script src="./src/utils/somatic_shell.js"></script>
     <script>
         const inicioCiclo = [];
         const inicioFocoHistorial = [];
+        const inicioTimeBlocks = [];
+        const inicioTrayData = {};
 
         const PERFIL_FASE_INICIO = {
             menstrual: { energia: "40%", energiaPct: 40, sensibilidad: "Alta", sensPct: 75, tip: "Energía introspectiva. Priorizá descanso, hidratación tibia y tareas livianas sin sobreexigencia." },
@@ -1556,6 +1670,523 @@
                 navigator.serviceWorker.register("./sw.js").catch(() => {});
             });
         }
+
+        // ============================================================
+        // TIME BLOCKING DIARIO (00:00 - 23:45-00:00 · 15 MIN SLOTS)
+        // ============================================================
+        const TB_SLOT_PX = 22;
+        const TB_LOCAL_KEY = "asistente_sabry:tb_local_v1";
+        let _tbOffsetDias = 0;
+        let _tbFiltroTray = "Todos";
+        let _tbCardSeleccionada = null;
+        let _tbPendienteSolapamiento = null;
+        let _tbBloquesLocales = [];
+
+        function _tbFechaOffsetISO(offset) {
+            const d = new Date();
+            d.setDate(d.getDate() + offset);
+            const p = (n) => String(n).padStart(2, "0");
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+
+        function _cargarBloquesLocalTB() {
+            let base = Array.isArray(inicioTimeBlocks) ? [...inicioTimeBlocks] : [];
+            try {
+                const raw = JSON.parse(localStorage.getItem(TB_LOCAL_KEY) || "null");
+                if (raw && Array.isArray(raw.items)) {
+                    const porId = new Map(base.map((b) => [b.id, b]));
+                    raw.items.forEach((it) => {
+                        if (it._eliminado) {
+                            porId.delete(it.id);
+                        } else {
+                            porId.set(it.id, it);
+                        }
+                    });
+                    base = [...porId.values()];
+                }
+            } catch (_e) {}
+            _tbBloquesLocales = base;
+        }
+
+        function _guardarCacheLocalTB(item, eliminado = false) {
+            try {
+                const raw = JSON.parse(localStorage.getItem(TB_LOCAL_KEY) || '{"items":[]}');
+                const items = Array.isArray(raw.items) ? raw.items.filter((x) => x.id !== item.id) : [];
+                items.push(eliminado ? { id: item.id, _eliminado: true } : item);
+                localStorage.setItem(TB_LOCAL_KEY, JSON.stringify({ items: items.slice(-150) }));
+            } catch (_e) {}
+        }
+
+        async function _enviarAccionBackgroundTB(accion, payload, msgOk) {
+            let token = "";
+            try { token = localStorage.getItem(FOCO_TOKEN_KEY) || ""; } catch (_e) {}
+            if (!token) {
+                if (typeof mostrarToast === "function") mostrarToast("Guardado local — configurá tu token en Definir Foco para sincronizar con Notion.", "warning");
+                return null;
+            }
+            try {
+                const { url, options } = construirSolicitudNotionWrite(FOCO_GITHUB_OWNER, FOCO_GITHUB_REPO, accion, payload, token);
+                const resp = await fetch(url, options);
+                if (resp.status === 204) {
+                    if (typeof mostrarToast === "function" && msgOk) mostrarToast(msgOk, "success");
+                    return true;
+                }
+                if (typeof mostrarToast === "function") mostrarToast(`Error al sincronizar (${resp.status}). Guardado en local.`, "error");
+            } catch (_e) {
+                if (typeof mostrarToast === "function") mostrarToast("Sin conexión — cambio guardado en local.", "warning");
+            }
+            return false;
+        }
+
+        function _obtenerFocoParaFechaTB(fechaSel, hoyIso) {
+            if (fechaSel === hoyIso) {
+                const loc = _leerFocoDiario();
+                if (loc && loc.intencion) return loc;
+            }
+            return (inicioFocoHistorial || []).find((r) => r.fecha === fechaSel) || null;
+        }
+
+        function cambiarDiaTimeBlock(offset) {
+            _tbOffsetDias = offset;
+            _tbCardSeleccionada = null;
+            [[-1, "tb-btn-ayer"], [0, "tb-btn-hoy"], [1, "tb-btn-manana"]].forEach(([val, id]) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.className = val === offset
+                    ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-[#38bdf8] text-[#082f49] transition-all"
+                    : "px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all";
+            });
+            renderizarTimeBlocking();
+        }
+
+        function filtrarBandejaTB(cat) {
+            _tbFiltroTray = cat;
+            renderizarTimeBlocking();
+        }
+
+        function seleccionarCardTB(uid) {
+            _tbCardSeleccionada = _tbCardSeleccionada === uid ? null : uid;
+            renderizarTimeBlocking();
+        }
+
+        function _colorOrigenTB(origen) {
+            if (origen === "Diario") return { bg: "bg-[#38bdf8]/15 border-[#38bdf8]/50", pill: "bg-[#38bdf8]/20 text-[#38bdf8]" };
+            if (origen === "Varios") return { bg: "bg-[#a855f7]/15 border-[#a855f7]/50", pill: "bg-[#a855f7]/20 text-[#c084fc]" };
+            if (origen === "Agenda") return { bg: "bg-[#ff5f52]/15 border-[#ff5f52]/50", pill: "bg-[#ff5f52]/20 text-[#ffb4aa]" };
+            if (origen === "Meta") return { bg: "bg-[#ffb961]/15 border-[#ffb961]/50", pill: "bg-[#ffb961]/20 text-[#ffb961]" };
+            return { bg: "bg-[#83da85]/15 border-[#83da85]/50", pill: "bg-[#83da85]/20 text-[#83da85]" };
+        }
+
+        function _confirmarOEjecutarConSolapamiento(bloquesDia, candidato, excluirId, onConfirm) {
+            const solapados = detectarSolapamiento(bloquesDia, candidato, excluirId);
+            if (solapados.length === 0) {
+                onConfirm();
+                return;
+            }
+            _tbPendienteSolapamiento = onConfirm;
+            const nombres = solapados.map((s) => `"${s.titulo}" (${formatearHoraMin(s.inicio_min)} - ${formatearHoraMin(s.fin_min)})`).join(", ");
+            document.getElementById("tb-solapamiento-msg").textContent = `Este horario (${formatearHoraMin(candidato.inicio_min)} - ${formatearHoraMin(candidato.fin_min)}) se superpone con ${nombres}. ¿Querés permitir el solapamiento?`;
+            const m = document.getElementById("modal-tb-solapamiento");
+            m.classList.remove("hidden"); m.classList.add("flex");
+        }
+
+        function resolverSolapamientoTB(confirmar) {
+            const m = document.getElementById("modal-tb-solapamiento");
+            m.classList.add("hidden"); m.classList.remove("flex");
+            const cb = _tbPendienteSolapamiento;
+            _tbPendienteSolapamiento = null;
+            if (confirmar && typeof cb === "function") cb();
+            else renderizarTimeBlocking();
+        }
+
+        function _colocarCardEnSlot(card, inicioMin) {
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            const ini = redondearSlot15(inicioMin, false);
+            const fin = Math.min(1440, ini + DURACION_DEFAULT_MIN);
+            const bloquesDia = _obtenerBloquesCombinadosDia(fechaSel, hoyIso);
+
+            _confirmarOEjecutarConSolapamiento(bloquesDia, { inicio_min: ini, fin_min: fin }, "", () => {
+                const res = construirPayloadTimeBlock({
+                    titulo: card.titulo,
+                    fecha: fechaSel,
+                    inicio_min: ini,
+                    fin_min: fin,
+                    origen: card.origen,
+                    origen_id: card.origen_id,
+                    completado: Boolean(card.completado),
+                });
+                if (!res.ok) return;
+                const localId = `tb-loc-${Date.now()}`;
+                const nuevo = { id: localId, ...res.payload };
+                _tbBloquesLocales.push(nuevo);
+                _guardarCacheLocalTB(nuevo);
+                _tbCardSeleccionada = null;
+                renderizarTimeBlocking();
+                _enviarAccionBackgroundTB("crear_time_block", res.payload, `Bloque "${card.titulo}" guardado en Notion`);
+            });
+        }
+
+        function _moverORedimensionarBloqueTB(bloque, nuevoIni, nuevoFin) {
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            const ini = redondearSlot15(nuevoIni, false);
+            const fin = Math.max(ini + 15, redondearSlot15(nuevoFin, true));
+            if (ini === Number(bloque.inicio_min) && fin === Number(bloque.fin_min)) return;
+
+            const bloquesDia = _obtenerBloquesCombinadosDia(fechaSel, hoyIso);
+            _confirmarOEjecutarConSolapamiento(bloquesDia, { inicio_min: ini, fin_min: fin }, bloque.id, () => {
+                if (bloque.esEventoAgenda && bloque.eventoRaw) {
+                    const ev = bloque.eventoRaw;
+                    ev.inicio = `${fechaSel}T${formatearHoraMin(ini)}:00-03:00`;
+                    ev.fin = `${fechaSel}T${fin === 1440 ? "23:59" : formatearHoraMin(fin)}:00-03:00`;
+                    renderizarTimeBlocking();
+                    _enviarAccionBackgroundTB("actualizar_evento", {
+                        page_id: ev.id,
+                        nombre: ev.nombre,
+                        fecha_inicio: ev.inicio,
+                        fecha_fin: ev.fin,
+                        estado: ev.estado || "Sin empezar",
+                    }, `Horario de "${ev.nombre}" actualizado en Agenda Notion`);
+                } else {
+                    bloque.inicio_min = ini;
+                    bloque.fin_min = fin;
+                    _guardarCacheLocalTB(bloque);
+                    renderizarTimeBlocking();
+                    if (!String(bloque.id).startsWith("tb-loc-")) {
+                        _enviarAccionBackgroundTB("actualizar_time_block", { page_id: bloque.id, ...bloque }, "Bloque actualizado en Notion");
+                    }
+                }
+            });
+        }
+
+        function quitarBloqueTB(id) {
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            const bloquesDia = _obtenerBloquesCombinadosDia(fechaSel, hoyIso);
+            const b = bloquesDia.find((x) => x.id === id);
+            if (!b) return;
+            if (b.esEventoAgenda) {
+                if (typeof mostrarToast === "function") mostrarToast("Los eventos con hora fija de Agenda se mueven en horario o se editan desde Agenda personal.", "warning");
+                return;
+            }
+            _tbBloquesLocales = _tbBloquesLocales.filter((x) => x.id !== id);
+            _guardarCacheLocalTB(b, true);
+            renderizarTimeBlocking();
+            if (!String(id).startsWith("tb-loc-")) {
+                _enviarAccionBackgroundTB("archivar_pagina", { page_id: id }, "Bloque quitado de la grilla y devuelto a la bandeja");
+            }
+        }
+
+        function completarBloqueTB(id) {
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            const b = _obtenerBloquesCombinadosDia(fechaSel, hoyIso).find((x) => x.id === id);
+            if (!b) return;
+            b.completado = !b.completado;
+
+            if (b.esEventoAgenda && b.eventoRaw) {
+                renderizarTimeBlocking();
+                _enviarAccionBackgroundTB("actualizar_evento", {
+                    page_id: b.eventoRaw.id,
+                    nombre: b.eventoRaw.nombre,
+                    fecha_inicio: b.eventoRaw.inicio,
+                    fecha_fin: b.eventoRaw.fin,
+                    estado: b.completado ? "Hecha" : "Sin empezar",
+                }, `Evento "${b.titulo}" marcado en Agenda Notion`);
+                return;
+            }
+
+            _guardarCacheLocalTB(b);
+            renderizarTimeBlocking();
+            if (!String(b.id).startsWith("tb-loc-")) {
+                _enviarAccionBackgroundTB("actualizar_time_block", { page_id: b.id, ...b }, b.completado ? "Bloque completado en Notion" : "Bloque reabierto");
+            }
+            if (b.origen === "Diario" && b.origen_id) {
+                _enviarAccionBackgroundTB("actualizar_recordatorio_diario", { page_id: b.origen_id, estado: b.completado ? "Hecha" : "Sin empezar" });
+            } else if (b.origen === "Varios" && b.origen_id) {
+                _enviarAccionBackgroundTB("actualizar_recordatorio_varios", { page_id: b.origen_id, estado: b.completado ? "Hecha" : "Sin empezar" });
+            } else if (b.origen === "Meta" && b.origen_id && b.origen_id.startsWith("meta:")) {
+                const parts = b.origen_id.split(":");
+                const idx = Number(parts[2]);
+                if (fechaSel === hoyIso) {
+                    const f = _leerFocoDiario();
+                    if (f.prioridades[idx]) {
+                        f.prioridades[idx].hecha = b.completado;
+                        _guardarFocoStorage(f);
+                        renderizarFocoInicio();
+                    }
+                }
+            }
+        }
+
+        function _poblarSelectHorasManualTB(iniSel, finSel) {
+            const sIni = document.getElementById("tb-manual-inicio");
+            const sFin = document.getElementById("tb-manual-fin");
+            let optsIni = "";
+            let optsFin = "";
+            for (let m = 0; m <= 1425; m += 15) {
+                optsIni += `<option value="${m}">${formatearHoraMin(m)}</option>`;
+            }
+            for (let m = 15; m <= 1440; m += 15) {
+                optsFin += `<option value="${m}">${m === 1440 ? "00:00 (fin)" : formatearHoraMin(m)}</option>`;
+            }
+            sIni.innerHTML = optsIni;
+            sFin.innerHTML = optsFin;
+            sIni.value = String(iniSel);
+            sFin.value = String(finSel);
+        }
+
+        function abrirModalBloqueManual(inicioMin) {
+            const ini = redondearSlot15(inicioMin, false);
+            const fin = Math.min(1440, ini + 30);
+            document.getElementById("tb-manual-titulo").value = "";
+            _poblarSelectHorasManualTB(ini, fin);
+            document.getElementById("tb-manual-presets").innerHTML = BLOQUES_MANUALES_PRESETS.map((p) =>
+                `<button type="button" onclick="aplicarPresetManualTB('${escapeHtml(p.label)}', ${p.duracion})" class="px-2.5 py-1.5 rounded-lg bg-[#18181d] hover:bg-[#232326] border border-white/[0.1] text-xs font-semibold text-white transition-all">${escapeHtml(p.label)}</button>`
+            ).join("");
+            const m = document.getElementById("modal-tb-manual");
+            m.classList.remove("hidden"); m.classList.add("flex");
+            setTimeout(() => document.getElementById("tb-manual-titulo").focus(), 40);
+        }
+
+        function aplicarPresetManualTB(label, duracion) {
+            document.getElementById("tb-manual-titulo").value = label;
+            const ini = Number(document.getElementById("tb-manual-inicio").value) || 0;
+            const fin = Math.min(1440, ini + duracion);
+            document.getElementById("tb-manual-fin").value = String(Math.max(ini + 15, fin));
+        }
+
+        function cerrarModalTBManual() {
+            const m = document.getElementById("modal-tb-manual");
+            m.classList.add("hidden"); m.classList.remove("flex");
+        }
+
+        function guardarBloqueManualTB(event) {
+            event.preventDefault();
+            const titulo = document.getElementById("tb-manual-titulo").value.trim();
+            const ini = Number(document.getElementById("tb-manual-inicio").value);
+            const fin = Math.max(ini + 15, Number(document.getElementById("tb-manual-fin").value));
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            const bloquesDia = _obtenerBloquesCombinadosDia(fechaSel, hoyIso);
+            cerrarModalTBManual();
+
+            _confirmarOEjecutarConSolapamiento(bloquesDia, { inicio_min: ini, fin_min: fin }, "", () => {
+                const res = construirPayloadTimeBlock({ titulo, fecha: fechaSel, inicio_min: ini, fin_min: fin, origen: "Manual" });
+                if (!res.ok) return;
+                const nuevo = { id: `tb-loc-${Date.now()}`, ...res.payload };
+                _tbBloquesLocales.push(nuevo);
+                _guardarCacheLocalTB(nuevo);
+                renderizarTimeBlocking();
+                _enviarAccionBackgroundTB("crear_time_block", res.payload, `Bloque "${titulo}" guardado en Notion`);
+            });
+            return false;
+        }
+
+        function _obtenerBloquesCombinadosDia(fechaSel, hoyIso) {
+            const manualesYCards = _tbBloquesLocales.filter((b) => b.fecha === fechaSel);
+            const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
+            const { eventosPrecolocados } = construirBandejaCards(inicioTrayData, focoDia, manualesYCards, fechaSel, hoyIso);
+            return [...manualesYCards, ...eventosPrecolocados];
+        }
+
+        function _iniciarResizeTB(e, bloqueId, borde) {
+            e.stopPropagation();
+            e.preventDefault();
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            const bloque = _obtenerBloquesCombinadosDia(fechaSel, hoyIso).find((x) => x.id === bloqueId);
+            if (!bloque) return;
+            const startY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+            const origIni = Number(bloque.inicio_min);
+            const origFin = Number(bloque.fin_min);
+            let curIni = origIni;
+            let curFin = origFin;
+
+            const onMove = (ev) => {
+                const y = ev.clientY !== undefined ? ev.clientY : (ev.touches && ev.touches[0] ? ev.touches[0].clientY : startY);
+                const deltaSlots = Math.round((y - startY) / TB_SLOT_PX);
+                if (borde === "top") {
+                    curIni = Math.max(0, Math.min(origFin - 15, origIni + deltaSlots * 15));
+                } else {
+                    curFin = Math.min(1440, Math.max(origIni + 15, origFin + deltaSlots * 15));
+                }
+                const el = document.querySelector(`[data-tb-block-id="${CSS.escape(bloqueId)}"]`);
+                if (el) {
+                    el.style.top = `${(curIni / 15) * TB_SLOT_PX}px`;
+                    el.style.height = `${Math.max(TB_SLOT_PX, ((curFin - curIni) / 15) * TB_SLOT_PX)}px`;
+                }
+            };
+
+            const onUp = () => {
+                window.removeEventListener("mousemove", onMove);
+                window.removeEventListener("mouseup", onUp);
+                window.removeEventListener("touchmove", onMove);
+                window.removeEventListener("touchend", onUp);
+                _moverORedimensionarBloqueTB(bloque, curIni, curFin);
+            };
+
+            window.addEventListener("mousemove", onMove);
+            window.addEventListener("mouseup", onUp);
+            window.addEventListener("touchmove", onMove, { passive: false });
+            window.addEventListener("touchend", onUp);
+        }
+
+        function renderizarTimeBlocking(hacerScrollInicial = false) {
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            const etiquetaDia = _tbOffsetDias === 0 ? `Hoy · ${fechaSel}` : (_tbOffsetDias === -1 ? `Ayer · ${fechaSel}` : `Mañana · ${fechaSel}`);
+            const lblEl = document.getElementById("tb-fecha-label");
+            if (lblEl) lblEl.textContent = etiquetaDia;
+
+            const manualesYCards = _tbBloquesLocales.filter((b) => b.fecha === fechaSel);
+            const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
+            const { cards, eventosPrecolocados } = construirBandejaCards(inicioTrayData, focoDia, manualesYCards, fechaSel, hoyIso);
+            const todosBloques = [...manualesYCards, ...eventosPrecolocados];
+
+            // Aviso >2 hs sin pausa
+            const alertaInfo = calcularAlertaSinPausa(todosBloques);
+            const alertaEl = document.getElementById("tb-alerta-sin-pausa");
+            if (alertaEl) {
+                alertaEl.classList.toggle("hidden", !alertaInfo.alerta);
+                if (alertaInfo.alerta) {
+                    const hs = (alertaInfo.maxContinuoMin / 60).toFixed(1).replace(".0", "");
+                    document.getElementById("tb-alerta-sin-pausa-txt").textContent = `Llevás ${hs} hs seguidas bloqueadas sin pausa — sumá un respiro o Descanso.`;
+                }
+            }
+
+            // Filtros bandeja
+            const filtros = ["Todos", "Diario", "Varios", "Agenda", "Meta"];
+            const fltCont = document.getElementById("tb-filtros");
+            if (fltCont) {
+                fltCont.innerHTML = filtros.map((f) => {
+                    const act = _tbFiltroTray === f;
+                    const label = f === "Agenda" ? "Agenda personal" : (f === "Meta" ? "Metas" : f);
+                    return `<button type="button" onclick="filtrarBandejaTB('${f}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${act ? "bg-[#38bdf8] text-[#082f49]" : "bg-[#111115] text-[#a1a1aa] hover:text-white border border-white/[0.08]"}">${label}</button>`;
+                }).join("");
+            }
+
+            const cardsFiltradas = _tbFiltroTray === "Todos" ? cards : cards.filter((c) => c.origen === _tbFiltroTray);
+            document.getElementById("tb-bandeja-count").textContent = `${cardsFiltradas.length} ítems`;
+            document.getElementById("tb-seleccion-hint").textContent = _tbCardSeleccionada
+                ? "Card seleccionada: tocá cualquier horario de la grilla para colocarla."
+                : "Arrastrá o tocá una card y luego tocá un horario en la grilla.";
+
+            const contTray = document.getElementById("tb-bandeja-list");
+            contTray.innerHTML = cardsFiltradas.length === 0
+                ? `<p class="text-xs text-[#8e8e93] text-center py-6">Sin cards pendientes en este filtro.</p>`
+                : cardsFiltradas.map((c) => {
+                    const col = _colorOrigenTB(c.origen);
+                    const sel = _tbCardSeleccionada === c.uid;
+                    return `<div draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${escapeHtml(c.uid)}'); window._tbDragKind='card';" onclick="seleccionarCardTB('${escapeHtml(c.uid)}')" class="p-3 rounded-xl border cursor-pointer transition-all ${sel ? "bg-[#ffb961]/15 border-[#ffb961] ring-1 ring-[#ffb961]" : "bg-[#111115] border-white/[0.08] hover:border-white/25"}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${col.pill}">${escapeHtml(c.origen)}</span>
+                            ${c.enGrilla ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#83da85]/15 text-[#83da85]">✓ En grilla</span>` : ""}
+                        </div>
+                        <p class="text-[13px] font-semibold text-white leading-snug">${escapeHtml(c.titulo)}</p>
+                        ${c.subtitulo ? `<p class="text-[11px] text-[#8e8e93] mt-0.5">${escapeHtml(c.subtitulo)}</p>` : ""}
+                    </div>`;
+                }).join("");
+
+            // Slots 00:00 .. 23:45 (96 slots)
+            const slotsLayer = document.getElementById("tb-slots-layer");
+            let slotsHtml = "";
+            for (let i = 0; i < SLOTS_POR_DIA; i++) {
+                const min = i * 15;
+                const esHora = min % 60 === 0;
+                const label = min === 1425 ? "23:45 - 00:00" : formatearHoraMin(min);
+                slotsHtml += `<div data-tb-slot="${min}" style="height:${TB_SLOT_PX}px" ondragover="event.preventDefault()" ondrop="manejarDropSlotTB(event, ${min})" onclick="manejarClickSlotTB(${min})" class="flex items-center border-b ${esHora ? "border-white/[0.1]" : "border-white/[0.03]"} hover:bg-[#38bdf8]/[0.08] cursor-pointer transition-colors">
+                    <span class="w-16 px-2 text-[10px] ${esHora ? "font-bold text-[#a1a1aa]" : "text-[#52525b]"} flex-shrink-0 truncate">${label}</span>
+                    <div class="flex-1 h-full"></div>
+                </div>`;
+            }
+            slotsLayer.innerHTML = slotsHtml;
+
+            // Línea de hora actual
+            const nowLine = document.getElementById("tb-now-line");
+            if (nowLine) {
+                if (_tbOffsetDias === 0) {
+                    const now = new Date();
+                    const nowMin = now.getHours() * 60 + now.getMinutes();
+                    nowLine.style.top = `${(nowMin / 15) * TB_SLOT_PX}px`;
+                    nowLine.classList.remove("hidden");
+                } else {
+                    nowLine.classList.add("hidden");
+                }
+            }
+
+            // Bloques posicionados
+            const conCols = asignarColumnasSolapamiento(todosBloques);
+            const blocksLayer = document.getElementById("tb-blocks-layer");
+            blocksLayer.innerHTML = conCols.map((b) => {
+                const top = (Number(b.inicio_min) / 15) * TB_SLOT_PX;
+                const height = Math.max(TB_SLOT_PX, ((Number(b.fin_min) - Number(b.inicio_min)) / 15) * TB_SLOT_PX);
+                const widthPct = 100 / b.colTotal;
+                const leftPct = b.colIndex * widthPct;
+                const col = _colorOrigenTB(b.origen);
+                const rango = `${formatearHoraMin(b.inicio_min)} - ${formatearHoraMin(b.fin_min)}`;
+                return `<div data-tb-block-id="${escapeHtml(b.id)}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${escapeHtml(b.id)}'); window._tbDragKind='block';" style="top:${top}px; height:${height}px; left:${leftPct}%; width:calc(${widthPct}% - 4px);" class="pointer-events-auto absolute rounded-lg border px-2.5 py-1 flex flex-col justify-between overflow-hidden shadow-md cursor-grab active:cursor-grabbing ${col.bg} ${b.completado ? "opacity-55" : ""}">
+                    <div onmousedown="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'top')" ontouchstart="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'top')" class="absolute top-0 left-0 right-0 h-1.5 cursor-ns-resize hover:bg-white/30"></div>
+                    <div class="flex items-center justify-between gap-1.5 min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <button type="button" onclick="event.stopPropagation(); completarBloqueTB('${escapeHtml(b.id)}')" class="w-4 h-4 rounded-full border border-current flex-shrink-0 flex items-center justify-center text-[10px] ${b.completado ? "bg-[#83da85] text-[#111115] border-[#83da85]" : "text-white/70 hover:text-white"}">${b.completado ? "✓" : ""}</button>
+                            <span class="text-[11px] font-bold text-white truncate ${b.completado ? "line-through" : ""}">${escapeHtml(b.titulo)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <span class="text-[9px] font-semibold text-[#d4d4d8] hidden sm:inline">${rango}</span>
+                            ${b.esEventoAgenda ? "" : `<button type="button" onclick="event.stopPropagation(); quitarBloqueTB('${escapeHtml(b.id)}')" class="text-[#a1a1aa] hover:text-[#ff5f52] text-xs font-bold px-1" title="Quitar de la grilla">×</button>`}
+                        </div>
+                    </div>
+                    <div onmousedown="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'bottom')" ontouchstart="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'bottom')" class="absolute bottom-0 left-0 right-0 h-1.5 cursor-ns-resize hover:bg-white/30"></div>
+                </div>`;
+            }).join("");
+
+            if (hacerScrollInicial) {
+                const sc = document.getElementById("tb-grid-scroll");
+                if (sc) {
+                    const now = new Date();
+                    const nowMin = Math.max(0, (now.getHours() - 1) * 60);
+                    sc.scrollTop = (nowMin / 15) * TB_SLOT_PX;
+                }
+            }
+        }
+
+        function manejarClickSlotTB(inicioMin) {
+            if (_tbCardSeleccionada) {
+                const hoyIso = _tbFechaOffsetISO(0);
+                const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+                const { cards } = construirBandejaCards(inicioTrayData, _obtenerFocoParaFechaTB(fechaSel, hoyIso), [], fechaSel, hoyIso);
+                const card = cards.find((c) => c.uid === _tbCardSeleccionada);
+                if (card) { _colocarCardEnSlot(card, inicioMin); return; }
+            }
+            abrirModalBloqueManual(inicioMin);
+        }
+
+        function manejarDropSlotTB(event, inicioMin) {
+            event.preventDefault();
+            const rawId = event.dataTransfer.getData("text/plain");
+            if (!rawId) return;
+            const hoyIso = _tbFechaOffsetISO(0);
+            const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+            if (window._tbDragKind === "block") {
+                const bloque = _obtenerBloquesCombinadosDia(fechaSel, hoyIso).find((x) => x.id === rawId);
+                if (bloque) {
+                    const dur = Math.max(15, Number(bloque.fin_min) - Number(bloque.inicio_min));
+                    const ini = redondearSlot15(inicioMin, false);
+                    _moverORedimensionarBloqueTB(bloque, ini, Math.min(1440, ini + dur));
+                }
+            } else {
+                const { cards } = construirBandejaCards(inicioTrayData, _obtenerFocoParaFechaTB(fechaSel, hoyIso), [], fechaSel, hoyIso);
+                const card = cards.find((c) => c.uid === rawId);
+                if (card) _colocarCardEnSlot(card, inicioMin);
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            _cargarBloquesLocalTB();
+            renderizarTimeBlocking(true);
+        });
     </script>
 </body>
 </html>
