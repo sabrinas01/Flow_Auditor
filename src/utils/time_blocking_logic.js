@@ -203,6 +203,117 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
   return { cards, eventosPrecolocados };
 }
 
+const ORIGEN_A_RELACION_TB = {
+  Diario: {
+    relacionProp: "📌 Recordatorio diario",
+    bdLabel: "Recordatorios Diarios",
+    bdIcono: "📌",
+    tipoProp: "status",
+    propEstado: "Estado",
+    estadoHecho: "Hecha",
+    estadoDefault: "Sin empezar",
+  },
+  Varios: {
+    relacionProp: "📝 Recordatorio varios",
+    bdLabel: "Recordatorios Varios",
+    bdIcono: "📝",
+    tipoProp: "status",
+    propEstado: "Estado",
+    estadoHecho: "Hecha",
+    estadoDefault: "Sin empezar",
+  },
+  Agenda: {
+    relacionProp: "📅 Evento / Recordatorio único",
+    bdLabel: "Eventos y Recordatorios únicos",
+    bdIcono: "📅",
+    tipoProp: "status",
+    propEstado: "Estado",
+    estadoHecho: "Hecha",
+    estadoDefault: "Sin empezar",
+  },
+  Meta: {
+    relacionProp: "🎯 Meta (Foco diario)",
+    bdLabel: "Foco & Intención Diaria",
+    bdIcono: "🎯",
+    tipoProp: "checkbox",
+    propEstado: "Hecha",
+    estadoHecho: "Hecha",
+    estadoDefault: "Pendiente",
+  },
+};
+
+function esBloqueVinculado(bloque) {
+  if (!bloque || typeof bloque !== "object") return false;
+  const meta = ORIGEN_A_RELACION_TB[bloque.origen];
+  return Boolean(meta && String(bloque.origen_id || "").trim());
+}
+
+function resolverTransicionCompletado(bloque) {
+  const vinculado = esBloqueVinculado(bloque);
+  const meta = ORIGEN_A_RELACION_TB[(bloque && bloque.origen) || ""] || null;
+  const nuevoCompletado = !(bloque && bloque.completado);
+
+  if (!vinculado || !meta) {
+    return {
+      vinculado: false,
+      origen: (bloque && bloque.origen) || "Manual",
+      origen_id: (bloque && bloque.origen_id) || "",
+      bdLabel: "Bloque manual",
+      bdIcono: "⏱️",
+      nuevoCompletado,
+      estadoAnterior: "",
+      estadoDestino: nuevoCompletado ? "Completado" : "Pendiente",
+      esReversion: !nuevoCompletado,
+    };
+  }
+
+  if (nuevoCompletado) {
+    const prevRaw = String(bloque.estado_origen_actual || bloque.estado_anterior || "").trim();
+    const estadoAnterior = prevRaw && prevRaw !== meta.estadoHecho ? prevRaw : meta.estadoDefault;
+    return {
+      vinculado: true,
+      origen: bloque.origen,
+      origen_id: String(bloque.origen_id || "").trim(),
+      bdLabel: meta.bdLabel,
+      bdIcono: meta.bdIcono,
+      nuevoCompletado: true,
+      estadoAnterior,
+      estadoDestino: meta.estadoHecho,
+      esReversion: false,
+    };
+  }
+
+  const prevSaved = String(bloque.estado_anterior || "").trim();
+  const estadoDestino = prevSaved && prevSaved !== meta.estadoHecho ? prevSaved : meta.estadoDefault;
+  return {
+    vinculado: true,
+    origen: bloque.origen,
+    origen_id: String(bloque.origen_id || "").trim(),
+    bdLabel: meta.bdLabel,
+    bdIcono: meta.bdIcono,
+    nuevoCompletado: false,
+    estadoAnterior: meta.estadoHecho,
+    estadoDestino,
+    esReversion: true,
+  };
+}
+
+function upsertRespaldoSyncTB(lista, entrada) {
+  const arr = Array.isArray(lista) ? [...lista] : [];
+  if (!entrada || !entrada.blockId) return arr;
+  const idx = arr.findIndex((item) => item && item.blockId === entrada.blockId);
+  if (idx >= 0) {
+    arr[idx] = { ...arr[idx], ...entrada, intentos: Number(arr[idx].intentos || 0) + 1 };
+  } else {
+    arr.push({ ...entrada, intentos: Number(entrada.intentos || 1) });
+  }
+  return arr;
+}
+
+function removerRespaldoSyncTB(lista, blockId) {
+  return (Array.isArray(lista) ? lista : []).filter((item) => item && item.blockId !== blockId);
+}
+
 function construirPayloadTimeBlock(datos) {
   const titulo = (datos.titulo || "").trim();
   if (!titulo) return { ok: false, error: "El título del bloque es obligatorio." };
@@ -221,6 +332,10 @@ function construirPayloadTimeBlock(datos) {
   };
   const pageId = (datos.pageId || "").trim();
   if (pageId) payload.page_id = pageId;
+  if (datos.estado_anterior !== undefined) payload.estado_anterior = String(datos.estado_anterior || "").trim();
+  if (datos.sync_origen) payload.sync_origen = true;
+  if (datos.estado_destino) payload.estado_destino = String(datos.estado_destino).trim();
+  if (datos.foco_page_id) payload.foco_page_id = String(datos.foco_page_id).trim();
   return { ok: true, payload };
 }
 
@@ -231,6 +346,7 @@ if (typeof module !== "undefined" && module.exports) {
     DURACION_DEFAULT_MIN,
     UMBRAL_SIN_PAUSA_MIN,
     BLOQUES_MANUALES_PRESETS,
+    ORIGEN_A_RELACION_TB,
     formatearHoraMin,
     parsearHoraAMin,
     redondearSlot15,
@@ -238,6 +354,10 @@ if (typeof module !== "undefined" && module.exports) {
     asignarColumnasSolapamiento,
     calcularAlertaSinPausa,
     construirBandejaCards,
+    esBloqueVinculado,
+    resolverTransicionCompletado,
+    upsertRespaldoSyncTB,
+    removerRespaldoSyncTB,
     construirPayloadTimeBlock,
   };
 }

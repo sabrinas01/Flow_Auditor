@@ -302,6 +302,17 @@
                     <span id="tb-alerta-sin-pausa-txt">Llevás más de 2 hs seguidas bloqueadas sin pausa — sumá un respiro de 15 min.</span>
                 </div>
 
+                <div id="tb-sync-backup-banner" class="hidden px-4 py-2.5 rounded-xl bg-[#ff5f52]/10 border border-[#ffb961]/40 text-[#ffb4aa] text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="material-symbols-outlined text-[18px] text-[#ffb961]">sync_problem</span>
+                        <span id="tb-sync-backup-txt" class="truncate">1 cambio guardado en respaldo local.</span>
+                    </div>
+                    <button type="button" onclick="reintentarSyncBackupTB()" class="px-3 py-1.5 rounded-lg bg-[#ffb961] text-[#2b1700] text-[11px] font-extrabold hover:brightness-105 transition-all flex items-center gap-1 flex-shrink-0">
+                        <span class="material-symbols-outlined text-[14px]">refresh</span>
+                        <span>Reintentar sincronización</span>
+                    </button>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                     <!-- BANDEJA DE CARDS -->
                     <div class="lg:col-span-4 rounded-2xl bg-[#18181d] border border-white/[0.06] p-4 space-y-3 flex flex-col">
@@ -815,6 +826,38 @@
             <div class="flex gap-2 pt-1">
                 <button type="button" onclick="resolverSolapamientoTB(false)" class="flex-1 py-2.5 rounded-xl bg-[#1c1c1f] text-white text-xs font-semibold">Cancelar</button>
                 <button type="button" onclick="resolverSolapamientoTB(true)" class="flex-1 py-2.5 rounded-xl bg-[#ffb961] text-[#2b1700] text-xs font-extrabold">Permitir solapamiento</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMACIÓN COMPLETADO / REVERSIÓN VINCULADA -->
+    <div id="modal-tb-confirm-sync" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="cerrarModalConfirmSyncTB()">
+        <div class="w-full max-w-md rounded-2xl bg-[#1c1b1b] border border-[#5a413d] p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[10px] font-label-caps text-[#83da85] tracking-widest uppercase">🔗 Sincronización bidireccional</p>
+                    <h3 id="tb-confirm-sync-title" class="text-[18px] font-bold text-white">Confirmar completado vinculado</h3>
+                </div>
+                <button type="button" onclick="cerrarModalConfirmSyncTB()" class="p-1.5 rounded-lg hover:bg-white/10 text-[#8e8e93] hover:text-white">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+            <div class="rounded-xl bg-[#131313] border border-white/[0.08] p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="tb-confirm-sync-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#38bdf8]/20 text-[#38bdf8]">📌 Recordatorios Diarios</span>
+                    <span id="tb-confirm-sync-horario" class="text-[11px] font-semibold text-[#a1a1aa]">--:-- - --:--</span>
+                </div>
+                <p id="tb-confirm-sync-nombre" class="text-[14px] font-bold text-white leading-snug"></p>
+                <div class="flex items-center gap-2 pt-1 text-xs font-bold">
+                    <span id="tb-confirm-sync-prev" class="px-2 py-0.5 rounded-md bg-white/10 text-[#d4d4d8]">Sin empezar</span>
+                    <span class="text-[#8e8e93]">→</span>
+                    <span id="tb-confirm-sync-next" class="px-2 py-0.5 rounded-md bg-[#53a759]/25 text-[#83da85]">Hecha</span>
+                </div>
+            </div>
+            <p class="text-[12px] text-[#a1a1aa] leading-relaxed">Se marcará únicamente esta card seleccionada y se actualizará su registro vinculado en Notion.</p>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="cerrarModalConfirmSyncTB()" class="flex-1 py-2.5 rounded-xl bg-[#27272a] text-white text-xs font-semibold hover:bg-white/10 transition-colors">Cancelar</button>
+                <button type="button" onclick="ejecutarConfirmSyncTB()" class="flex-1 py-2.5 rounded-xl bg-[#53a759] text-[#00390e] text-xs font-extrabold hover:brightness-110 transition-all">Confirmar y sincronizar</button>
             </div>
         </div>
     </div>
@@ -1676,11 +1719,29 @@
         // ============================================================
         const TB_SLOT_PX = 22;
         const TB_LOCAL_KEY = "asistente_sabry:tb_local_v1";
+        const TB_SYNC_BACKUP_KEY = "asistente_sabry:tb_sync_backup_v1";
         let _tbOffsetDias = 0;
         let _tbFiltroTray = "Todos";
         let _tbCardSeleccionada = null;
         let _tbPendienteSolapamiento = null;
+        let _tbPendienteSync = null;
         let _tbBloquesLocales = [];
+        let _tbSyncBackup = [];
+
+        function _cargarSyncBackupTB() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(TB_SYNC_BACKUP_KEY) || "[]");
+                _tbSyncBackup = Array.isArray(raw) ? raw : [];
+            } catch (_e) {
+                _tbSyncBackup = [];
+            }
+        }
+
+        function _guardarSyncBackupTB() {
+            try {
+                localStorage.setItem(TB_SYNC_BACKUP_KEY, JSON.stringify(_tbSyncBackup.slice(-50)));
+            } catch (_e) {}
+        }
 
         function _tbFechaOffsetISO(offset) {
             const d = new Date();
@@ -1706,6 +1767,7 @@
                 }
             } catch (_e) {}
             _tbBloquesLocales = base;
+            _cargarSyncBackupTB();
         }
 
         function _guardarCacheLocalTB(item, eliminado = false) {
@@ -1807,6 +1869,7 @@
             const bloquesDia = _obtenerBloquesCombinadosDia(fechaSel, hoyIso);
 
             _confirmarOEjecutarConSolapamiento(bloquesDia, { inicio_min: ini, fin_min: fin }, "", () => {
+                const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
                 const res = construirPayloadTimeBlock({
                     titulo: card.titulo,
                     fecha: fechaSel,
@@ -1815,6 +1878,8 @@
                     origen: card.origen,
                     origen_id: card.origen_id,
                     completado: Boolean(card.completado),
+                    foco_page_id: card.origen === "Meta" && focoDia && focoDia.id ? focoDia.id : "",
+                    estado_anterior: card.estado || "",
                 });
                 if (!res.ok) return;
                 const localId = `tb-loc-${Date.now()}`;
@@ -1878,45 +1943,171 @@
             }
         }
 
+        function cerrarModalConfirmSyncTB() {
+            const m = document.getElementById("modal-tb-confirm-sync");
+            if (m) {
+                m.classList.add("hidden");
+                m.classList.remove("flex");
+            }
+            _tbPendienteSync = null;
+        }
+
         function completarBloqueTB(id) {
             const hoyIso = _tbFechaOffsetISO(0);
             const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
             const b = _obtenerBloquesCombinadosDia(fechaSel, hoyIso).find((x) => x.id === id);
             if (!b) return;
-            b.completado = !b.completado;
+
+            const trans = resolverTransicionCompletado(b);
+            if (!trans.vinculado) {
+                _aplicarYSincronizarCompletadoTB(b, trans, fechaSel, hoyIso);
+                return;
+            }
+
+            _tbPendienteSync = { blockId: b.id, fechaSel, hoyIso, trans };
+            document.getElementById("tb-confirm-sync-title").textContent = trans.esReversion
+                ? "Restaurar estado anterior"
+                : "Confirmar completado vinculado";
+            document.getElementById("tb-confirm-sync-badge").textContent = `${trans.bdIcono} ${trans.bdLabel}`;
+            document.getElementById("tb-confirm-sync-horario").textContent = `${formatearHoraMin(b.inicio_min)} - ${formatearHoraMin(b.fin_min)}`;
+            document.getElementById("tb-confirm-sync-nombre").textContent = b.titulo || "Bloque";
+            document.getElementById("tb-confirm-sync-prev").textContent = trans.estadoAnterior;
+            const nextEl = document.getElementById("tb-confirm-sync-next");
+            nextEl.textContent = trans.estadoDestino;
+            nextEl.className = trans.esReversion
+                ? "px-2 py-0.5 rounded-md bg-[#ffb961]/20 text-[#ffb961]"
+                : "px-2 py-0.5 rounded-md bg-[#53a759]/25 text-[#83da85]";
+
+            const m = document.getElementById("modal-tb-confirm-sync");
+            m.classList.remove("hidden");
+            m.classList.add("flex");
+        }
+
+        function ejecutarConfirmSyncTB() {
+            const pend = _tbPendienteSync;
+            cerrarModalConfirmSyncTB();
+            if (!pend) return;
+            const b = _obtenerBloquesCombinadosDia(pend.fechaSel, pend.hoyIso).find((x) => x.id === pend.blockId);
+            if (!b) return;
+            _aplicarYSincronizarCompletadoTB(b, pend.trans, pend.fechaSel, pend.hoyIso);
+        }
+
+        async function _aplicarYSincronizarCompletadoTB(b, trans, fechaSel, hoyIso) {
+            b.completado = Boolean(trans.nuevoCompletado);
+            if (!trans.esReversion && trans.estadoAnterior) {
+                b.estado_anterior = trans.estadoAnterior;
+            }
+            if (trans.vinculado) {
+                b.estado_origen_actual = trans.estadoDestino;
+            }
 
             if (b.esEventoAgenda && b.eventoRaw) {
+                b.eventoRaw.estado = trans.estadoDestino;
                 renderizarTimeBlocking();
-                _enviarAccionBackgroundTB("actualizar_evento", {
+                const payloadEv = {
                     page_id: b.eventoRaw.id,
                     nombre: b.eventoRaw.nombre,
                     fecha_inicio: b.eventoRaw.inicio,
                     fecha_fin: b.eventoRaw.fin,
-                    estado: b.completado ? "Hecha" : "Sin empezar",
-                }, `Evento "${b.titulo}" marcado en Agenda Notion`);
+                    estado: trans.estadoDestino,
+                };
+                const okEv = await _enviarAccionBackgroundTB("actualizar_evento", payloadEv, `Evento "${b.titulo}" → ${trans.estadoDestino}`);
+                if (okEv !== true) {
+                    _tbSyncBackup = upsertRespaldoSyncTB(_tbSyncBackup, {
+                        blockId: b.id,
+                        titulo: b.titulo,
+                        accion: "actualizar_evento",
+                        payload: payloadEv,
+                        msgOk: `Evento "${b.titulo}" → ${trans.estadoDestino}`,
+                        error: okEv === null ? "Sin token" : "Error al sincronizar",
+                    });
+                    _guardarSyncBackupTB();
+                    renderizarTimeBlocking();
+                } else {
+                    _tbSyncBackup = removerRespaldoSyncTB(_tbSyncBackup, b.id);
+                    _guardarSyncBackupTB();
+                    renderizarTimeBlocking();
+                }
                 return;
+            }
+
+            if (b.origen === "Meta" && b.origen_id && b.origen_id.startsWith("meta:") && fechaSel === hoyIso) {
+                const idx = Number(b.origen_id.split(":")[2]);
+                const f = _leerFocoDiario();
+                if (f.prioridades[idx]) {
+                    f.prioridades[idx].hecha = b.completado;
+                    _guardarFocoStorage(f);
+                    renderizarFocoInicio();
+                }
             }
 
             _guardarCacheLocalTB(b);
             renderizarTimeBlocking();
-            if (!String(b.id).startsWith("tb-loc-")) {
-                _enviarAccionBackgroundTB("actualizar_time_block", { page_id: b.id, ...b }, b.completado ? "Bloque completado en Notion" : "Bloque reabierto");
+
+            if (String(b.id).startsWith("tb-loc-")) {
+                return;
             }
-            if (b.origen === "Diario" && b.origen_id) {
-                _enviarAccionBackgroundTB("actualizar_recordatorio_diario", { page_id: b.origen_id, estado: b.completado ? "Hecha" : "Sin empezar" });
-            } else if (b.origen === "Varios" && b.origen_id) {
-                _enviarAccionBackgroundTB("actualizar_recordatorio_varios", { page_id: b.origen_id, estado: b.completado ? "Hecha" : "Sin empezar" });
-            } else if (b.origen === "Meta" && b.origen_id && b.origen_id.startsWith("meta:")) {
-                const parts = b.origen_id.split(":");
-                const idx = Number(parts[2]);
-                if (fechaSel === hoyIso) {
-                    const f = _leerFocoDiario();
-                    if (f.prioridades[idx]) {
-                        f.prioridades[idx].hecha = b.completado;
-                        _guardarFocoStorage(f);
-                        renderizarFocoInicio();
-                    }
+
+            const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
+            const payloadRes = construirPayloadTimeBlock({
+                pageId: b.id,
+                titulo: b.titulo,
+                fecha: b.fecha || fechaSel,
+                inicio_min: b.inicio_min,
+                fin_min: b.fin_min,
+                origen: b.origen,
+                origen_id: b.origen_id,
+                completado: b.completado,
+                nota: b.nota,
+                estado_anterior: b.estado_anterior || trans.estadoAnterior || "",
+                sync_origen: trans.vinculado,
+                estado_destino: trans.estadoDestino,
+                foco_page_id: b.origen === "Meta" && focoDia && focoDia.id ? focoDia.id : "",
+            });
+            if (!payloadRes.ok) return;
+
+            const msgOk = trans.vinculado
+                ? `"${b.titulo}" → ${trans.estadoDestino} en Notion`
+                : (b.completado ? "Bloque completado en Notion" : "Bloque reabierto");
+            const ok = await _enviarAccionBackgroundTB("actualizar_time_block", payloadRes.payload, msgOk);
+            if (trans.vinculado && ok !== true) {
+                _tbSyncBackup = upsertRespaldoSyncTB(_tbSyncBackup, {
+                    blockId: b.id,
+                    titulo: b.titulo,
+                    accion: "actualizar_time_block",
+                    payload: payloadRes.payload,
+                    msgOk,
+                    error: ok === null ? "Sin token" : "Error de red / Notion",
+                });
+                _guardarSyncBackupTB();
+                renderizarTimeBlocking();
+            } else {
+                _tbSyncBackup = removerRespaldoSyncTB(_tbSyncBackup, b.id);
+                _guardarSyncBackupTB();
+                renderizarTimeBlocking();
+            }
+        }
+
+        async function reintentarSyncBackupTB(targetBlockId = "") {
+            const pendientes = targetBlockId
+                ? _tbSyncBackup.filter((x) => x.blockId === targetBlockId)
+                : [..._tbSyncBackup];
+            if (pendientes.length === 0) return;
+
+            let exitos = 0;
+            for (const item of pendientes) {
+                const ok = await _enviarAccionBackgroundTB(item.accion, item.payload, item.msgOk || "Sincronización completada en Notion");
+                if (ok === true) {
+                    _tbSyncBackup = removerRespaldoSyncTB(_tbSyncBackup, item.blockId);
+                    exitos += 1;
+                } else {
+                    _tbSyncBackup = upsertRespaldoSyncTB(_tbSyncBackup, { ...item, error: ok === null ? "Sin token" : "Reintento fallido" });
                 }
+            }
+            _guardarSyncBackupTB();
+            renderizarTimeBlocking();
+            if (exitos > 0 && typeof mostrarToast === "function") {
+                mostrarToast(`✅ ${exitos} sincronización(es) completada(s) en Notion`, "success");
             }
         }
 
@@ -2056,6 +2247,17 @@
                 }
             }
 
+            // Banner respaldo de sincronización fallida
+            const backupBanner = document.getElementById("tb-sync-backup-banner");
+            if (backupBanner) {
+                backupBanner.classList.toggle("hidden", _tbSyncBackup.length === 0);
+                if (_tbSyncBackup.length > 0) {
+                    const ultimo = _tbSyncBackup[_tbSyncBackup.length - 1];
+                    document.getElementById("tb-sync-backup-txt").textContent =
+                        `${_tbSyncBackup.length} cambio(s) guardado(s) en respaldo local — Falló la actualización en Notion de "${ultimo.titulo || "Bloque"}".`;
+                }
+            }
+
             // Filtros bandeja
             const filtros = ["Todos", "Diario", "Varios", "Agenda", "Meta"];
             const fltCont = document.getElementById("tb-filtros");
@@ -2118,6 +2320,7 @@
 
             // Bloques posicionados
             const conCols = asignarColumnasSolapamiento(todosBloques);
+            const backupIds = new Set(_tbSyncBackup.map((x) => x.blockId));
             const blocksLayer = document.getElementById("tb-blocks-layer");
             blocksLayer.innerHTML = conCols.map((b) => {
                 const top = (Number(b.inicio_min) / 15) * TB_SLOT_PX;
@@ -2126,12 +2329,21 @@
                 const leftPct = b.colIndex * widthPct;
                 const col = _colorOrigenTB(b.origen);
                 const rango = `${formatearHoraMin(b.inicio_min)} - ${formatearHoraMin(b.fin_min)}`;
-                return `<div data-tb-block-id="${escapeHtml(b.id)}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${escapeHtml(b.id)}'); window._tbDragKind='block';" style="top:${top}px; height:${height}px; left:${leftPct}%; width:calc(${widthPct}% - 4px);" class="pointer-events-auto absolute rounded-lg border px-2.5 py-1 flex flex-col justify-between overflow-hidden shadow-md cursor-grab active:cursor-grabbing ${col.bg} ${b.completado ? "opacity-55" : ""}">
+                const tieneErrorSync = backupIds.has(b.id);
+                const vinculado = esBloqueVinculado(b);
+                const pillSync = tieneErrorSync
+                    ? `<button type="button" onclick="event.stopPropagation(); reintentarSyncBackupTB('${escapeHtml(b.id)}')" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#ffb961]/20 text-[#ffb961] border border-[#ff5f52]/50 flex-shrink-0">⚠️ Reintentar</button>`
+                    : (vinculado
+                        ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold flex-shrink-0 ${b.completado ? "bg-[#53a759]/25 text-[#83da85]" : "bg-white/10 text-[#d4d4d8]"}">🔗 ${escapeHtml(b.origen)}${b.completado ? " · Hecha" : ""}</span>`
+                        : "");
+                const bordeClase = tieneErrorSync ? "border-[#ff5f52] ring-1 ring-[#ffb961]/60" : col.bg;
+                return `<div data-tb-block-id="${escapeHtml(b.id)}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${escapeHtml(b.id)}'); window._tbDragKind='block';" style="top:${top}px; height:${height}px; left:${leftPct}%; width:calc(${widthPct}% - 4px);" class="pointer-events-auto absolute rounded-lg border px-2.5 py-1 flex flex-col justify-between overflow-hidden shadow-md cursor-grab active:cursor-grabbing ${bordeClase} ${b.completado ? "opacity-65" : ""}">
                     <div onmousedown="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'top')" ontouchstart="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'top')" class="absolute top-0 left-0 right-0 h-1.5 cursor-ns-resize hover:bg-white/30"></div>
                     <div class="flex items-center justify-between gap-1.5 min-w-0">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <button type="button" onclick="event.stopPropagation(); completarBloqueTB('${escapeHtml(b.id)}')" class="w-4 h-4 rounded-full border border-current flex-shrink-0 flex items-center justify-center text-[10px] ${b.completado ? "bg-[#83da85] text-[#111115] border-[#83da85]" : "text-white/70 hover:text-white"}">${b.completado ? "✓" : ""}</button>
                             <span class="text-[11px] font-bold text-white truncate ${b.completado ? "line-through" : ""}">${escapeHtml(b.titulo)}</span>
+                            ${pillSync}
                         </div>
                         <div class="flex items-center gap-1 flex-shrink-0">
                             <span class="text-[9px] font-semibold text-[#d4d4d8] hidden sm:inline">${rango}</span>
