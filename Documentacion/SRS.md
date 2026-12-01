@@ -1,7 +1,7 @@
 # 📑 ESPECIFICACIÓN DE REQUISITOS DE SOFTWARE (SRS)
 ## Proyecto: AsistenteSabry
 **Módulo:** Auditoría de Productividad, Recordatorios Diarios y Recordatorios Varios  
-**Versión:** 4.95 (Relación bidireccional Ejercicio Práctico ↔ Hábitos)  
+**Versión:** 4.96 (Sistema de Time Blocking Diario en Inicio)  
 **Estado:** Validado para Desarrollo y QA  
 **Autor:** IT Functional Analyst (Sabrina)  
 **Fecha de Emisión:** Julio 2026  
@@ -12,6 +12,7 @@
 
 | Versión | Fecha | Autor | Descripción del Cambio / Hito Técnico |
 | :--- | :--- | :--- | :--- |
+| **v4.96** | Noviembre 2026 | Sabrina Sanso | **Time Blocking Diario en Inicio (`inicio.html`, `time_blocking_logic.js`, `extract_and_audit.py`):** grilla 00:00–23:45 (15 min) con BD `⏱️ Time Blocks` (`NOTION_DB_TIME_BLOCKS`), bandeja filtrable, drag/tap, resize en bordes superior/inferior, eventos de Agenda precolocados actualizables en Notion, bloques manuales con presets, modal de solapamiento permitido, completado directo y alerta > 2 hs sin pausa. |
 | **v4.95** | Noviembre 2026 | Sabrina Sanso | **Relación Ejercicio Práctico ↔ Hábitos (`desarrollo-personal.html`, `habitos-y-disciplina.html`, `extract_and_audit.py`):** relación bidireccional en Notion (`Hábito vinculado` ↔ `Ejercicio práctico`); en Paso 2 de `🏋️ Ejercicio práctico` permite elegir hábito existente o crear uno nuevo automáticamente con la frecuencia definida, preservando el hábito como histórico si se desvincula. |
 | **v4.94** | Noviembre 2026 | Sabrina Sanso | **Wizard 2 pasos en Desarrollo Personal (`desarrollo-personal.html`):** modal ampliado (`max-w-2xl`) con Paso 1 (tarjetas de Pilar y Tipo sin truncar) y Paso 2 (campos condicionales por Tipo, slider de avance 0–100%, Frecuencia solo en Ejercicio práctico, y `+ Nuevo recurso` para submodal). |
 | **v4.93** | Noviembre 2026 | Sabrina Sanso | **Check rápido de Hábitos + Matriz 52 semanas y Congelación Compasiva reales (`habitos-y-disciplina.html`, `habitos_logic.js`, `extract_and_audit.py`):** check `Hecho` idempotente a la derecha de cada hábito, contador `X/Y hechos hoy`, reordenamiento al final al completar, propiedad `Historial fechas` en `NOTION_DB_HABITOS`, matriz semanal real con tooltips y racha compasiva que nunca baja. |
@@ -202,6 +203,7 @@ El sistema es una herramienta híbrida y asíncrona de procesamiento de flujos d
 * **SRS-FR-M5-515 (Check Rápido de Hábitos, Matriz Real de 52 Semanas y Congelación Compasiva — nuevo v4.93):** `habitos-y-disciplina.html`, `src/utils/habitos_logic.js` y `extract_and_audit.py` incorporan el botón `Hecho` idempotente a la derecha de cada hábito (`completarHabitoHoy()`), contador `X/Y hechos hoy`, reordenamiento al final al completarse hoy, propiedad `Historial fechas` en `NOTION_DB_HABITOS`, matriz semanal real de 52 semanas (`calcularMatriz52Semanas()`) con tooltips por semana y toggle `❄️ Congelación Compasiva` (`alternarCongelacionHabitoHoy()`) que protege los hábitos activos del día sin reiniciar la racha.
 * **SRS-FR-M5-516 (Wizard 2 Pasos en Desarrollo Personal — nuevo v4.94):** `desarrollo-personal.html` amplía `#modal-desarrollo` a `max-w-2xl` con flujo guiado en 2 pasos (`Paso 1: Pilar y Tipo` → `Paso 2: Detalle`), campos condicionales según el tipo (slider de avance 0–100% solo en Ejercicio/Video/Lectura/Meta; Frecuencia solo en Ejercicio práctico; bloque de Recurso visible por defecto en práctica/multimedia con botón `+ Nuevo recurso`) y preservación de borrador.
 * **SRS-FR-M5-517 (Vinculación Ejercicio Práctico ↔ Hábitos — nuevo v4.95):** Relación bidireccional en Notion entre `🌱 Desarrollo Personal` (`Hábito vinculado`) y `🔥 Hábitos y Disciplina` (`Ejercicio práctico`). En `desarrollo-personal.html`, el Paso 2 de `🏋️ Ejercicio práctico` muestra el bloque `TRACKING EN HÁBITOS` para elegir un hábito existente (`desarrolloHabitosCatalogo`) o marcar `"Crear también en Hábitos para trackear"` (`crear_habito`) con la frecuencia definida y categoría elegida. El tracking diario se realiza en `habitos-y-disciplina.html` y desvincular o eliminar el ejercicio conserva el hábito como histórico.
+* **SRS-FR-M5-518 (Sistema de Time Blocking Diario en Inicio — nuevo v4.96):** `inicio.html`, `src/utils/time_blocking_logic.js` y `extract_and_audit.py` implementan la grilla diaria de `00:00` a `23:45-00:00` en 96 slots de 15 minutos con scroll automático a la hora actual, navegación `Ayer | Hoy | Mañana`, bandeja de cards filtrable (`Todos | Diario | Varios | Agenda personal | Metas`) marcadas como `✓ En grilla`, eventos de Agenda con hora precolocados y movibles en Notion (`actualizar_evento`), bloques manuales (`Dormir`, `Descanso`, `Almuerzo`, `Cena`, `Actividad no planeada`), redimensionado superior/inferior, modal de solapamiento permitido, completado directo y alerta somática si hay más de 2 horas continuas sin pausa (`calcularAlertaSinPausa()`). Persistido en Notion (`NOTION_DB_TIME_BLOCKS`, `crear_time_block`, `actualizar_time_block`).
 
 ---
 

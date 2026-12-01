@@ -107,12 +107,13 @@ DB_HABITOS = os.getenv("NOTION_DB_HABITOS")
 DB_FORMACIONES = os.getenv("NOTION_DB_FORMACIONES")
 DB_SALUD_ENERGIA = os.getenv("NOTION_DB_SALUD_ENERGIA")
 DB_FOCO_DIARIO = os.getenv("NOTION_DB_FOCO_DIARIO")
+DB_TIME_BLOCKS = os.getenv("NOTION_DB_TIME_BLOCKS")
 
 
 def validar_credenciales():
     try:
         # Uso de helper interno para resolución robusta de variables de entorno
-        global NOTION_API_KEY, DB_RECORDATORIOS_DIARIOS, DB_RECORDATORIOS_VARIOS, DB_AGENDA_EVENTOS, DB_INGRESOS, DB_EGRESOS, DB_CUOTAS_TARJETA, DB_SESIONES, DB_CICLO, DB_SALUD_PENDIENTES, DB_LIBROS, DB_SERIES, DB_PELICULAS, DB_GESTION_EMOCIONAL, DB_EMOCIONES, DB_RELACIONES, DB_FRASES, DB_DESARROLLO_PERSONAL, DB_HABITOS, DB_FORMACIONES, DB_SALUD_ENERGIA, DB_FOCO_DIARIO
+        global NOTION_API_KEY, DB_RECORDATORIOS_DIARIOS, DB_RECORDATORIOS_VARIOS, DB_AGENDA_EVENTOS, DB_INGRESOS, DB_EGRESOS, DB_CUOTAS_TARJETA, DB_SESIONES, DB_CICLO, DB_SALUD_PENDIENTES, DB_LIBROS, DB_SERIES, DB_PELICULAS, DB_GESTION_EMOCIONAL, DB_EMOCIONES, DB_RELACIONES, DB_FRASES, DB_DESARROLLO_PERSONAL, DB_HABITOS, DB_FORMACIONES, DB_SALUD_ENERGIA, DB_FOCO_DIARIO, DB_TIME_BLOCKS
         NOTION_API_KEY = get_env_var(["NOTION_API_KEY", "NOTION_TOKEN"], required=True, min_length=20)
         DB_RECORDATORIOS_DIARIOS = get_env_var(["NOTION_DB_RECORDATORIOS_DIARIOS", "NOTION_DATABASE_ID", "NOTION_DB_ID"], required=True, min_length=32)
         # Opcionales: su ausencia (o cualquier fallo al consultarlas) no debe abortar
@@ -138,6 +139,7 @@ def validar_credenciales():
         DB_FORMACIONES = get_env_var(["NOTION_DB_FORMACIONES"], required=False)
         DB_SALUD_ENERGIA = get_env_var(["NOTION_DB_SALUD_ENERGIA"], required=False)
         DB_FOCO_DIARIO = get_env_var(["NOTION_DB_FOCO_DIARIO"], required=False)
+        DB_TIME_BLOCKS = get_env_var(["NOTION_DB_TIME_BLOCKS"], required=False)
     except (EnvironmentError, ValueError) as e:
         print(f"❌ [ERROR CRÍTICO]: {e}")
         sys.exit(1)
@@ -437,6 +439,11 @@ def auditar_consistencia_tripartita():
         sincronizar_foco_diario()
     except Exception as e:
         print(f"⚠️ [FOCO DIARIO]: error inesperado al sincronizar ({e}), se omite.")
+
+    try:
+        sincronizar_time_blocks()
+    except Exception as e:
+        print(f"⚠️ [TIME BLOCKS]: error inesperado al sincronizar ({e}), se omite.")
 
     verificar_consumo_ram()
 
@@ -2244,6 +2251,10 @@ def ejecutar_accion_notion(payload):
         actualizar_formacion_curso(datos)
     elif accion == "guardar_foco_diario":
         guardar_foco_diario(datos)
+    elif accion == "crear_time_block":
+        crear_time_block(datos)
+    elif accion == "actualizar_time_block":
+        actualizar_time_block(datos)
     elif accion == "archivar_pagina":
         archivar_pagina_notion(datos)
     else:
@@ -2798,6 +2809,120 @@ def guardar_foco_diario(datos):
     else:
         res = _ejecutar_request_notion("POST", "https://api.notion.com/v1/pages", {"parent": {"database_id": DB_FOCO_DIARIO}, "properties": props}, "CREAR FOCO DIARIO")
         print(f"✅ [FOCO DIARIO]: '{intencion}' ({fecha}) creado ({res.get('id', '?')}).")
+
+
+def _extraer_constante_json_html(html_path, nombre_const, default):
+    if not html_path.exists():
+        return default
+    try:
+        txt = html_path.read_text(encoding="utf-8")
+        m = re.search(rf"const\s+{re.escape(nombre_const)}\s*=\s*(\[.*?\]|\{{.*?\}})\s*;", txt, flags=re.DOTALL)
+        if not m:
+            return default
+        return json.loads(m.group(1).replace("<\\/", "</"))
+    except Exception:
+        return default
+
+
+def sincronizar_time_blocks():
+    """Inyecta registros de ⏱️ Time Blocks y la bandeja de cards del día en inicio.html."""
+    ini_path = BASE_DIR / "inicio.html"
+    if not ini_path.exists():
+        return
+
+    diarios_hoy = [
+        t for t in _extraer_constante_json_html(BASE_DIR / "index.html", "tareasDiariasHoy", [])
+        if "sin empezar" in (t.get("estado") or "").lower()
+    ]
+    tray_data = {
+        "diariosHoy": diarios_hoy,
+        "variosHoy": _extraer_constante_json_html(BASE_DIR / "recordatorios-varios.html", "recordatoriosVariosHoy", []),
+        "variosSinFecha": _extraer_constante_json_html(BASE_DIR / "recordatorios-varios.html", "recordatoriosVariosSinFecha", []),
+        "agendaAyer": _extraer_constante_json_html(BASE_DIR / "agenda-personal.html", "agendaEventosAyer", []),
+        "agendaHoy": _extraer_constante_json_html(BASE_DIR / "agenda-personal.html", "agendaEventosHoy", []),
+        "agendaManana": _extraer_constante_json_html(BASE_DIR / "agenda-personal.html", "agendaEventosManana", []),
+    }
+
+    blocks = []
+    if DB_TIME_BLOCKS:
+        resultados, _ = _consultar_bd_salud(DB_TIME_BLOCKS, "TIME BLOCKS", paginar=True)
+        for p in resultados:
+            pr = p.get("properties", {})
+            blocks.append({
+                "id": p.get("id", ""),
+                "titulo": "".join(t.get("plain_text", "") for t in (pr.get("Título") or {}).get("title", [])) or "Bloque",
+                "fecha": ((pr.get("Fecha") or {}).get("date") or {}).get("start") or "",
+                "inicio_min": (pr.get("Inicio min") or {}).get("number"),
+                "fin_min": (pr.get("Fin min") or {}).get("number"),
+                "origen": ((pr.get("Origen") or {}).get("select") or {}).get("name") or "Manual",
+                "origen_id": "".join(t.get("plain_text", "") for t in (pr.get("Origen ID") or {}).get("rich_text", [])),
+                "completado": bool((pr.get("Completado") or {}).get("checkbox")),
+                "nota": "".join(t.get("plain_text", "") for t in (pr.get("Nota") or {}).get("rich_text", [])),
+            })
+
+    with open(ini_path, "r", encoding="utf-8") as f_ini:
+        ini_content = f_ini.read()
+
+    json_blocks = json.dumps(blocks, ensure_ascii=False).replace("</", "<\\/")
+    ini_content = re.sub(
+        r"const\s+inicioTimeBlocks\s*=\s*\[.*?\]\s*;",
+        lambda _m, jv=json_blocks: f"const inicioTimeBlocks = {jv};",
+        ini_content,
+        flags=re.DOTALL,
+    )
+    json_tray = json.dumps(tray_data, ensure_ascii=False).replace("</", "<\\/")
+    ini_content = re.sub(
+        r"const\s+inicioTrayData\s*=\s*\{.*?\}\s*;",
+        lambda _m, jv=json_tray: f"const inicioTrayData = {jv};",
+        ini_content,
+        flags=re.DOTALL,
+    )
+    with open(ini_path, "w", encoding="utf-8") as f_ini:
+        f_ini.write(ini_content)
+    print(f"✅ Frontend inicio.html (Time Blocks: {len(blocks)} bloques) sincronizado.")
+
+
+def _construir_propiedades_time_block(datos):
+    titulo = (datos.get("titulo") or "").strip()
+    if not titulo:
+        print("❌ [TIME BLOCK]: falta título.")
+        sys.exit(1)
+    fecha = (datos.get("fecha") or "").strip() or datetime.now(ZONA_ARGENTINA).strftime("%Y-%m-%d")
+    props = {
+        "Título": {"title": [{"text": {"content": titulo[:160]}}]},
+        "Fecha": {"date": {"start": fecha}},
+        "Completado": {"checkbox": bool(datos.get("completado"))},
+    }
+    if datos.get("inicio_min") is not None:
+        props["Inicio min"] = {"number": int(datos["inicio_min"])}
+    if datos.get("fin_min") is not None:
+        props["Fin min"] = {"number": int(datos["fin_min"])}
+    if datos.get("origen"):
+        props["Origen"] = {"select": {"name": datos["origen"]}}
+    if datos.get("origen_id") is not None:
+        props["Origen ID"] = {"rich_text": [{"text": {"content": str(datos["origen_id"])}}] if datos["origen_id"] else []}
+    if datos.get("nota") is not None:
+        props["Nota"] = {"rich_text": [{"text": {"content": str(datos["nota"])}}] if datos["nota"] else []}
+    return props
+
+
+def crear_time_block(datos):
+    if not DB_TIME_BLOCKS:
+        print("❌ [CREAR TIME BLOCK]: NOTION_DB_TIME_BLOCKS no configurada.")
+        sys.exit(1)
+    props = _construir_propiedades_time_block(datos)
+    res = _ejecutar_request_notion("POST", "https://api.notion.com/v1/pages", {"parent": {"database_id": DB_TIME_BLOCKS}, "icon": {"type": "emoji", "emoji": "⏱️"}, "properties": props}, "CREAR TIME BLOCK")
+    print(f"✅ [TIME BLOCK]: '{datos.get('titulo')}' creado ({res.get('id', '?')}).")
+
+
+def actualizar_time_block(datos):
+    page_id = (datos.get("page_id") or "").strip()
+    if not page_id:
+        print("❌ [ACTUALIZAR TIME BLOCK]: falta page_id.")
+        sys.exit(1)
+    props = _construir_propiedades_time_block(datos)
+    _ejecutar_request_notion("PATCH", f"https://api.notion.com/v1/pages/{page_id}", {"properties": props}, "ACTUALIZAR TIME BLOCK")
+    print(f"✅ [TIME BLOCK]: '{datos.get('titulo')}' ({page_id}) actualizado.")
 
 
 def sincronizar_agenda_personal(timestamps, app_version):
