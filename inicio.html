@@ -1689,8 +1689,11 @@
             let token = "";
             try { token = localStorage.getItem(FOCO_TOKEN_KEY) || ""; } catch (e) {}
             if (!token) {
-                msgEl.textContent = "Configurá tu token de GitHub en 'Definir Foco' o desde Salud para guardar en Notion.";
+                msgEl.textContent = "Ingresá tu token de GitHub para guardar en Notion.";
                 msgEl.classList.remove("hidden");
+                if (window.SomaticShell && typeof window.SomaticShell.abrirToken === "function") {
+                    window.SomaticShell.abrirToken();
+                }
                 return;
             }
 
@@ -1823,7 +1826,11 @@
             let token = "";
             try { token = localStorage.getItem(FOCO_TOKEN_KEY) || ""; } catch (_e) {}
             if (!token) {
-                if (typeof mostrarToast === "function") mostrarToast("Guardado local — configurá tu token en Definir Foco para sincronizar con Notion.", "warning");
+                if (window.SomaticShell && typeof window.SomaticShell.abrirToken === "function") {
+                    window.SomaticShell.abrirToken();
+                } else if (typeof mostrarToast === "function") {
+                    mostrarToast("Guardado local — configurá tu token para sincronizar con Notion.", "warning");
+                }
                 return null;
             }
             try {

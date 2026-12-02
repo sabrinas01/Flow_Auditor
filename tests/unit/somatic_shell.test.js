@@ -2,6 +2,7 @@ const {
   MODULOS_NAVEGACION,
   PREFS_DEFAULT,
   NOTIFS_DEFAULT,
+  SomaticShell,
 } = require('../../src/utils/somatic_shell.js');
 
 describe('somatic_shell', () => {
@@ -26,5 +27,19 @@ describe('somatic_shell', () => {
     expect(cats).toContain('Biológicas');
     expect(cats).toContain('Notion Sync');
     expect(cats).toContain('Hábitos');
+  });
+
+  test('expone acceso global de Token (abrirToken, guardarToken, borrarToken)', () => {
+    document.body.innerHTML = '';
+    SomaticShell.abrirToken();
+    const modal = document.getElementById('ss-modal-token');
+    expect(modal.classList.contains('flex')).toBe(true);
+
+    document.getElementById('ss-token-input').value = 'github_pat_test123';
+    SomaticShell.guardarToken();
+    expect(localStorage.getItem('asistente_sabry:github_pat')).toBe('github_pat_test123');
+
+    SomaticShell.borrarToken();
+    expect(localStorage.getItem('asistente_sabry:github_pat')).toBeNull();
   });
 });
