@@ -89,6 +89,26 @@ describe('time_blocking_logic', () => {
     expect(res.cards.find((c) => c.origen_id === 'e2').subtitulo).toBe('Sin hora fija');
   });
 
+  test('construirBandejaCards en Ayer incluye diariosAyer, variosAyer, agendaAyer y metas', () => {
+    const tray = {
+      diariosAyer: [{ id: 'da1', nombre: 'Meditar ayer', estado: 'Sin empezar' }],
+      variosAyer: [{ id: 'va1', nombre: 'Llamar obra social' }],
+      agendaAyer: [
+        { id: 'ea1', nombre: 'Turno ayer', inicio: '2026-11-30T15:00:00-03:00', fin: '2026-11-30T16:00:00-03:00' },
+        { id: 'ea2', nombre: 'Recordar mail', inicio: '2026-11-30', fin: null },
+      ],
+    };
+    const focoAyer = {
+      prioridades: [{ texto: 'Caminata', tag: 'Meta física', hecha: false }],
+    };
+
+    const res = construirBandejaCards(tray, focoAyer, [], '2026-11-30', '2026-12-01');
+    expect(res.eventosPrecolocados).toHaveLength(1);
+    expect(res.eventosPrecolocados[0].titulo).toBe('Turno ayer');
+    expect(res.cards.map((c) => c.origen)).toEqual(['Diario', 'Varios', 'Agenda', 'Meta']);
+    expect(res.cards.map((c) => c.titulo)).toEqual(['Meditar ayer', 'Llamar obra social', 'Recordar mail', 'Caminata']);
+  });
+
   test('construirPayloadTimeBlock valida título y ajusta mínimo de 15 min', () => {
     expect(construirPayloadTimeBlock({ titulo: '' }).ok).toBe(false);
     const ok = construirPayloadTimeBlock({ titulo: 'Foco', fecha: '2026-12-01', inicio_min: 600, fin_min: 600, origen: 'Meta' });
