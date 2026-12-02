@@ -180,6 +180,14 @@ async function abrirEscanerOCR() {
           <input id="ocr-afir-ctx" type="text" placeholder="Contexto (opcional)" class="w-full bg-[#1c1c1f] border border-[#232326] rounded-lg px-3 py-2 text-white text-[13px]" />
         </div>
 
+        <div id="ocr-token-wrap" class="hidden rounded-xl bg-[#18181d] border border-[#ffb961]/30 p-3 space-y-2">
+          <p class="text-[12px] text-[#ffb961] font-bold">🔑 Pegá tu token de GitHub para guardar en Notion</p>
+          <div class="flex gap-2">
+            <input id="ocr-token-input" type="password" placeholder="github_pat_..." class="flex-1 bg-[#131313] border border-white/[0.1] rounded-lg px-3 py-2 text-[13px] text-white" />
+            <button type="button" id="ocr-btn-guardar-token" class="px-3 py-2 rounded-lg bg-[#ffb961] text-[#2b1700] text-xs font-extrabold whitespace-nowrap">Guardar y enviar</button>
+          </div>
+        </div>
+
         <p id="ocr-status-msg" class="text-[12px] hidden"></p>
 
         <div class="flex gap-2.5 pt-1">
@@ -280,6 +288,20 @@ async function abrirEscanerOCR() {
       }
     });
 
+    document.getElementById("ocr-btn-guardar-token").addEventListener("click", () => {
+      const tkInp = document.getElementById("ocr-token-input");
+      const tk = (tkInp ? tkInp.value : "").trim();
+      if (!tk) return;
+      try { localStorage.setItem("asistente_sabry:github_pat", tk); } catch (_e) {}
+      if (tkInp) tkInp.value = "";
+      const tkWrap = document.getElementById("ocr-token-wrap");
+      if (tkWrap) tkWrap.classList.add("hidden");
+      if (window.SomaticShell && typeof window.SomaticShell._actualizarIndicadorToken === "function") {
+        window.SomaticShell._actualizarIndicadorToken();
+      }
+      document.getElementById("ocr-btn-guardar").click();
+    });
+
     document.getElementById("ocr-btn-guardar").addEventListener("click", async () => {
       const msg = document.getElementById("ocr-status-msg");
       const sol = construirSolicitudOcrNotion(tipoSeleccionado, document.getElementById("ocr-texto").value, {
@@ -296,7 +318,13 @@ async function abrirEscanerOCR() {
       let token = "";
       try { token = localStorage.getItem("asistente_sabry:github_pat") || ""; } catch (e) {}
       if (!token) {
-        msg.textContent = "Configurá primero tu token de GitHub en cualquiera de los módulos de escritura.";
+        const tkWrap = document.getElementById("ocr-token-wrap");
+        if (tkWrap) {
+          tkWrap.classList.remove("hidden");
+          const tkInp = document.getElementById("ocr-token-input");
+          if (tkInp) setTimeout(() => tkInp.focus(), 30);
+        }
+        msg.textContent = "Ingresá tu token de GitHub arriba para guardar en Notion.";
         msg.className = "text-[12px] text-[#ffb961]";
         return;
       }

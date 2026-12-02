@@ -163,6 +163,9 @@
         <button type="button" onclick="window.SomaticShell.abrirExportar()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#38bdf8] flex items-center" title="Exportar Resumen">
           <span class="material-symbols-outlined text-[17px]">ios_share</span>
         </button>
+        <button id="ss-btn-token" type="button" onclick="window.SomaticShell.abrirToken()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#ffb961] flex items-center" title="Token de GitHub para guardar en Notion">
+          <span class="material-symbols-outlined text-[17px]">vpn_key</span>
+        </button>
       </div>
 
       <!-- COMMAND PALETTE SPOTLIGHT (CTRL + K) -->
@@ -267,6 +270,31 @@
           <p id="ss-export-msg" class="text-[12px] text-[#83da85] hidden"></p>
         </div>
       </div>
+
+      <!-- MODAL TOKEN GITHUB (GLOBAL) -->
+      <div id="ss-modal-token" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="window.SomaticShell.cerrarTodo()">
+        <div class="w-full max-w-md rounded-2xl bg-[#111115] border border-white/[0.12] p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold tracking-widest text-[#ffb961] uppercase">ESCRITURA EN NOTION</span>
+              <h3 class="text-lg font-extrabold text-white">Token de GitHub (PAT)</h3>
+            </div>
+            <button type="button" onclick="window.SomaticShell.cerrarTodo()" class="p-1.5 rounded-full hover:bg-white/10 text-[#8e8e93]">
+              <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+          </div>
+          <p class="text-[12px] text-[#a1a1aa] leading-relaxed">Se guarda únicamente en el <code class="text-white">localStorage</code> de este dispositivo para disparar acciones hacia Notion.</p>
+          <p id="ss-token-status" class="text-[12px] font-semibold"></p>
+          <div class="space-y-2.5">
+            <input id="ss-token-input" type="password" placeholder="github_pat_..." class="w-full bg-[#1c1c1f] border border-[#232326] rounded-xl px-3 py-2.5 text-white text-[13px] focus:outline-none focus:border-[#ffb961]" />
+            <div class="flex gap-2">
+              <button type="button" onclick="window.SomaticShell.guardarToken()" class="flex-1 py-2.5 px-3 rounded-xl bg-[#ffb961] hover:bg-[#ffb961]/90 text-[#2b1700] text-xs font-extrabold">Guardar token</button>
+              <button id="ss-token-btn-borrar" type="button" onclick="window.SomaticShell.borrarToken()" class="hidden py-2.5 px-3 rounded-xl bg-[#1c1c1f] hover:bg-[#232326] border border-white/[0.1] text-[#ff5f52] text-xs font-bold">Borrar</button>
+            </div>
+          </div>
+          <p id="ss-token-msg" class="text-[12px] hidden"></p>
+        </div>
+      </div>
     `;
     document.body.appendChild(root);
   }
@@ -277,7 +305,7 @@
 
   const SomaticShell = {
     cerrarTodo() {
-      ["ss-modal-spotlight", "ss-drawer-notifs", "ss-modal-prefs", "ss-modal-atajos", "ss-modal-exportar"].forEach((id) => {
+      ["ss-modal-spotlight", "ss-drawer-notifs", "ss-modal-prefs", "ss-modal-atajos", "ss-modal-exportar", "ss-modal-token"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
       });
@@ -300,6 +328,7 @@
         { titulo: "Preferencias de Alertas Somáticas", desc: "Cero Culpa, Blindaje Nocturno, Protección Lútea", icon: "tune", fn: "window.SomaticShell.abrirPreferencias()" },
         { titulo: "Atajos de Teclado & Modo Focus", desc: "Cheat sheet y presets de energía", icon: "keyboard", fn: "window.SomaticShell.abrirAtajos()" },
         { titulo: "Centro de Exportación", desc: "Copiar Markdown o imprimir PDF A4", icon: "ios_share", fn: "window.SomaticShell.abrirExportar()" },
+        { titulo: "Token de GitHub (Escritura en Notion)", desc: "Configurar o actualizar tu PAT local", icon: "vpn_key", fn: "window.SomaticShell.abrirToken()" },
       ];
       const mods = MODULOS_NAVEGACION.filter((m) => !q || m.titulo.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q));
       const acts = acciones.filter((a) => !q || a.titulo.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q));
@@ -469,11 +498,59 @@
         msg.classList.remove("hidden");
       }
     },
+    _leerToken() {
+      try { return localStorage.getItem("asistente_sabry:github_pat") || ""; } catch (_e) { return ""; }
+    },
+    _actualizarIndicadorToken() {
+      const btn = document.getElementById("ss-btn-token");
+      if (!btn) return;
+      const hay = Boolean(this._leerToken());
+      btn.classList.toggle("text-[#83da85]", hay);
+      btn.classList.toggle("text-[#ffb961]", !hay);
+      btn.title = hay ? "Token de GitHub configurado" : "Configurar Token de GitHub para Notion";
+    },
+    abrirToken() {
+      _injectShell();
+      this.cerrarTodo();
+      const m = document.getElementById("ss-modal-token");
+      m.classList.remove("hidden"); m.classList.add("flex");
+      const hay = Boolean(this._leerToken());
+      const st = document.getElementById("ss-token-status");
+      if (st) {
+        st.textContent = hay ? "✓ Ya tenés un token configurado en este dispositivo." : "Sin token guardado en este dispositivo.";
+        st.className = `text-[12px] font-semibold ${hay ? "text-[#83da85]" : "text-[#ffb961]"}`;
+      }
+      const btnDel = document.getElementById("ss-token-btn-borrar");
+      if (btnDel) btnDel.classList.toggle("hidden", !hay);
+      const inp = document.getElementById("ss-token-input");
+      if (inp) { inp.value = ""; setTimeout(() => inp.focus(), 30); }
+      const msg = document.getElementById("ss-token-msg");
+      if (msg) msg.classList.add("hidden");
+    },
+    guardarToken() {
+      const inp = document.getElementById("ss-token-input");
+      const tk = (inp ? inp.value : "").trim();
+      const msg = document.getElementById("ss-token-msg");
+      if (!tk) {
+        if (msg) { msg.textContent = "Pegá un token válido."; msg.className = "text-[12px] text-[#ff5f52]"; }
+        return;
+      }
+      try { localStorage.setItem("asistente_sabry:github_pat", tk); } catch (_e) {}
+      this._actualizarIndicadorToken();
+      if (msg) { msg.textContent = "✓ Token guardado en este dispositivo."; msg.className = "text-[12px] text-[#83da85]"; }
+      setTimeout(() => this.cerrarTodo(), 800);
+    },
+    borrarToken() {
+      try { localStorage.removeItem("asistente_sabry:github_pat"); } catch (_e) {}
+      this._actualizarIndicadorToken();
+      this.abrirToken();
+    },
   };
 
   if (typeof document !== "undefined") {
     document.addEventListener("DOMContentLoaded", () => {
       _injectShell();
+      SomaticShell._actualizarIndicadorToken();
       const syncOnline = () => {
         const b = document.getElementById("ss-offline-banner");
         if (b) b.classList.toggle("hidden", navigator.onLine !== false);
