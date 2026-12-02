@@ -113,11 +113,18 @@ function calcularAlertaSinPausa(bloques, umbralMin = UMBRAL_SIN_PAUSA_MIN) {
 function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) {
   const data = trayData || {};
   const colocadosIds = new Set((bloquesDia || []).map((b) => b.origen_id).filter(Boolean));
+  const completadosIds = new Set((bloquesDia || []).filter((b) => b.completado && b.origen_id).map((b) => b.origen_id));
+  const _estaHecha = (item, oid) => {
+    if (oid && completadosIds.has(oid)) return true;
+    const est = (item && item.estado ? String(item.estado) : "").toLowerCase();
+    return (item && item.tipo_estado === "complete") || est.includes("hech");
+  };
   const cards = [];
   const eventosPrecolocados = [];
 
   if (fechaSel === hoyIso) {
     (data.diariosHoy || []).forEach((t) => {
+      if (_estaHecha(t, t.id)) return;
       cards.push({
         uid: `diario:${t.id}`,
         origen: "Diario",
@@ -128,6 +135,7 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
       });
     });
     (data.variosHoy || []).forEach((v) => {
+      if (_estaHecha(v, v.id)) return;
       cards.push({
         uid: `varios:${v.id}`,
         origen: "Varios",
@@ -138,6 +146,7 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
       });
     });
     (data.variosSinFecha || []).forEach((v) => {
+      if (_estaHecha(v, v.id)) return;
       cards.push({
         uid: `varios:${v.id}`,
         origen: "Varios",
@@ -164,12 +173,13 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
         fin_min: redondearSlot15(finMin, true),
         origen: "Agenda",
         origen_id: ev.id,
-        completado: false,
+        completado: _estaHecha(ev, ev.id),
         nota: ev.lugar || "",
         esEventoAgenda: true,
         eventoRaw: ev,
       });
     } else {
+      if (_estaHecha(ev, ev.id)) return;
       cards.push({
         uid: `agenda:${ev.id}`,
         origen: "Agenda",
@@ -185,8 +195,8 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
   if (focoDia && Array.isArray(focoDia.prioridades)) {
     focoDia.prioridades.forEach((p, idx) => {
       const txt = (p && p.texto ? p.texto : "").trim();
-      if (!txt || p.hecha) return;
       const oid = `meta:${fechaSel}:${idx}`;
+      if (!txt || p.hecha || completadosIds.has(oid)) return;
       cards.push({
         uid: oid,
         origen: "Meta",
@@ -362,6 +372,46 @@ function construirPayloadTimeBlock(datos) {
   return { ok: true, payload };
 }
 
+/**
+ * Reconcilia bloques sincronizados desde Notion (`baseBlocks`) con el caché
+ * local (`localItems`), evitando duplicados cuando un bloque `tb-loc-*` ya
+ * obtuvo su ID real en Notion y preservando `completado` local pendiente.
+ */
+function reconciliarBloquesLocales(baseBlocks, localItems) {
+  const base = Array.isArray(baseBlocks) ? baseBlocks.map((b) => ({ ...b })) : [];
+  const porId = new Map(base.map((b) => [b.id, b]));
+  const items = Array.isArray(localItems) ? localItems : [];
+  const itemsRestantes = [];
+
+  items.forEach((it) => {
+    if (!it || !it.id) return;
+    if (it._eliminado) {
+      porId.delete(it.id);
+      itemsRestantes.push(it);
+      return;
+    }
+    if (String(it.id).startsWith("tb-loc-")) {
+      const match = [...porId.values()].find((b) => {
+        if (b.fecha !== it.fecha) return false;
+        if (it.origen_id && b.origen_id) return b.origen_id === it.origen_id;
+        return b.titulo === it.titulo && Number(b.inicio_min) === Number(it.inicio_min) && b.origen === it.origen;
+      });
+      if (match) {
+        if (it.completado && !match.completado) {
+          match.completado = true;
+          if (it.estado_anterior) match.estado_anterior = it.estado_anterior;
+          if (it.estado_origen_actual) match.estado_origen_actual = it.estado_origen_actual;
+        }
+        return;
+      }
+    }
+    porId.set(it.id, it);
+    itemsRestantes.push(it);
+  });
+
+  return { bloques: [...porId.values()], itemsRestantes };
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     SLOT_MIN,
@@ -385,5 +435,6 @@ if (typeof module !== "undefined" && module.exports) {
     formatearTimerMMSS,
     construirPayloadMicrotarea2Min,
     construirPayloadTimeBlock,
+    reconciliarBloquesLocales,
   };
 }
