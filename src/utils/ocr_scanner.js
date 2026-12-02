@@ -76,11 +76,16 @@ async function abrirEscanerOCR() {
           </button>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <label class="flex-1 cursor-pointer bg-[#ff5f52] hover:bg-[#ff5f52]/90 text-white font-bold text-[13px] py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="cursor-pointer bg-[#ff5f52] hover:bg-[#ff5f52]/90 text-white font-bold text-[13px] py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all">
             <span class="material-symbols-outlined text-[18px]">photo_camera</span>
-            <span>Sacar foto o subir imagen</span>
-            <input id="ocr-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            <span>Sacar foto</span>
+            <input id="ocr-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+          <label class="cursor-pointer bg-[#1c1c1f] hover:bg-[#232326] border border-white/[0.12] text-white font-bold text-[13px] py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all">
+            <span class="material-symbols-outlined text-[18px]">upload_file</span>
+            <span>Subir imagen</span>
+            <input id="ocr-file-input" type="file" accept="image/*" class="hidden" />
           </label>
         </div>
         <p class="text-[11px] text-[#8e8e93] text-center">También podés pegar una captura con <kbd class="px-1.5 py-0.5 rounded bg-white/[0.06] text-white">Ctrl + V</kbd>.</p>
@@ -190,9 +195,14 @@ async function abrirEscanerOCR() {
       }
     };
 
-    document.getElementById("ocr-file-input").addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (f) procesarImagen(f);
+    ["ocr-camera-input", "ocr-file-input"].forEach((inputId) => {
+      const inputEl = document.getElementById(inputId);
+      if (!inputEl) return;
+      inputEl.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) procesarImagen(f);
+        e.target.value = "";
+      });
     });
 
     modal.addEventListener("paste", (e) => {
