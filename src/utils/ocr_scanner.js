@@ -46,6 +46,59 @@ function construirSolicitudOcrNotion(tipo, texto, extras = {}) {
   return { ok: false, error: "Elegí qué tipo de texto es (Frase, Libro o Afirmación)." };
 }
 
+/**
+ * Intenta extraer título y autor desde texto reconocido por OCR cuando el
+ * usuario selecciona tipo "libro" (etiquetas explícitas o firma de cita/portada).
+ */
+function extraerMetadatosLibroOcr(texto) {
+  const lineas = String(texto || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lineas.length === 0) return { titulo: "", autor: "" };
+
+  let titulo = "";
+  let autor = "";
+
+  for (const linea of lineas) {
+    if (!titulo) {
+      const mTit = linea.match(/^(?:t[ií]tulo|libro|obra)\s*[:\-–]\s*(.+)$/i);
+      if (mTit && mTit[1].trim()) {
+        titulo = mTit[1].trim();
+        continue;
+      }
+    }
+    if (!autor) {
+      const mAut = linea.match(/^(?:autor(?:a)?|escritor(?:a)?)\s*[:\-–]\s*(.+)$/i);
+      if (mAut && mAut[1].trim()) {
+        autor = mAut[1].trim();
+        continue;
+      }
+    }
+  }
+
+  if (!autor) {
+    for (let i = lineas.length - 1; i >= 0; i--) {
+      const l = lineas[i];
+      const mFirma = l.match(/^[—–\-]\s*([^,(\n]{2,60})$/) || l.match(/^por\s+([A-ZÁÉÍÓÚÑ][^\n]{2,55})$/i);
+      if (mFirma && mFirma[1].trim()) {
+        autor = mFirma[1].trim();
+        break;
+      }
+    }
+  }
+
+  if (!titulo && lineas.length >= 2) {
+    const primera = lineas[0];
+    const esEtiqueta = /^(?:t[ií]tulo|libro|obra|autor|escritor|por)\b/i.test(primera);
+    if (!esEtiqueta && primera.length <= 70 && !/[.!?]$/.test(primera) && !/^[—–\-"«“]/.test(primera)) {
+      titulo = primera;
+    }
+  }
+
+  return { titulo, autor };
+}
+
 function _cargarScript(src) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
@@ -143,6 +196,16 @@ async function abrirEscanerOCR() {
     document.getElementById("ocr-btn-cerrar").addEventListener("click", cerrar);
     document.getElementById("ocr-btn-cancelar").addEventListener("click", cerrar);
 
+    const autocompletarLibroSiVacio = () => {
+      if (tipoSeleccionado !== "libro") return;
+      const textoActual = document.getElementById("ocr-texto").value;
+      const { titulo, autor } = extraerMetadatosLibroOcr(textoActual);
+      const titEl = document.getElementById("ocr-libro-titulo");
+      const autEl = document.getElementById("ocr-libro-autor");
+      if (titulo && titEl && !titEl.value.trim()) titEl.value = titulo;
+      if (autor && autEl && !autEl.value.trim()) autEl.value = autor;
+    };
+
     const seleccionarTipo = (tipo) => {
       tipoSeleccionado = tipo;
       modal.querySelectorAll(".ocr-tipo-btn").forEach((b) => {
@@ -154,6 +217,7 @@ async function abrirEscanerOCR() {
       document.getElementById("ocr-extras-frase").classList.toggle("hidden", tipo !== "frase");
       document.getElementById("ocr-extras-libro").classList.toggle("hidden", tipo !== "libro");
       document.getElementById("ocr-extras-afirmacion").classList.toggle("hidden", tipo !== "afirmacion");
+      autocompletarLibroSiVacio();
     };
     modal.querySelectorAll(".ocr-tipo-btn").forEach((b) => {
       b.addEventListener("click", () => seleccionarTipo(b.dataset.ocrTipo));
@@ -185,6 +249,7 @@ async function abrirEscanerOCR() {
         });
         const textoLimpio = (res.data && res.data.text ? res.data.text : "").trim();
         document.getElementById("ocr-texto").value = textoLimpio;
+        autocompletarLibroSiVacio();
         progWrap.classList.add("hidden");
         if (typeof mostrarToast === "function") mostrarToast("Texto extraído de la imagen", "success");
       } catch (err) {
@@ -271,5 +336,5 @@ async function abrirEscanerOCR() {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { construirSolicitudOcrNotion, abrirEscanerOCR };
+  module.exports = { construirSolicitudOcrNotion, abrirEscanerOCR, extraerMetadatosLibroOcr };
 }

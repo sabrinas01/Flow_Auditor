@@ -116,8 +116,8 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
   const cards = [];
   const eventosPrecolocados = [];
 
-  const _agregarDiarios = (lista) => {
-    (lista || []).forEach((t) => {
+  if (fechaSel === hoyIso) {
+    (data.diariosHoy || []).forEach((t) => {
       cards.push({
         uid: `diario:${t.id}`,
         origen: "Diario",
@@ -127,23 +127,16 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
         enGrilla: colocadosIds.has(t.id),
       });
     });
-  };
-  const _agregarVarios = (lista, fallbackSub) => {
-    (lista || []).forEach((v) => {
+    (data.variosHoy || []).forEach((v) => {
       cards.push({
         uid: `varios:${v.id}`,
         origen: "Varios",
         origen_id: v.id,
         titulo: v.nombre || "Recordatorio",
-        subtitulo: v.area || v.prioridad || fallbackSub,
+        subtitulo: v.area || v.prioridad || "Hoy",
         enGrilla: colocadosIds.has(v.id),
       });
     });
-  };
-
-  if (fechaSel === hoyIso) {
-    _agregarDiarios(data.diariosHoy);
-    _agregarVarios(data.variosHoy, "Hoy");
     (data.variosSinFecha || []).forEach((v) => {
       cards.push({
         uid: `varios:${v.id}`,
@@ -154,15 +147,10 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
         enGrilla: colocadosIds.has(v.id),
       });
     });
-  } else if (fechaSel < hoyIso) {
-    _agregarDiarios(data.diariosAyer);
-    _agregarVarios(data.variosAyer, "Ayer");
   }
 
-  // Eventos de Agenda para Ayer / Hoy / Mañana
-  const agendaKey = fechaSel === hoyIso
-    ? "agendaHoy"
-    : (fechaSel < hoyIso ? "agendaAyer" : "agendaManana");
+  // Eventos de Agenda para Hoy / Mañana
+  const agendaKey = fechaSel === hoyIso ? "agendaHoy" : "agendaManana";
   (data[agendaKey] || []).forEach((ev) => {
     const iniMin = parsearHoraAMin(ev.inicio);
     if (iniMin !== null) {
