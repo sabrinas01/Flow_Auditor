@@ -3095,14 +3095,45 @@ def crear_time_block(datos):
     print(f"✅ [TIME BLOCK]: '{datos.get('titulo')}' creado ({res.get('id', '?')}).")
 
 
+def _buscar_page_id_time_block(datos):
+    if not DB_TIME_BLOCKS:
+        return ""
+    fecha = (datos.get("fecha") or "").strip()
+    titulo = (datos.get("titulo") or "").strip()
+    origen_id = str(datos.get("origen_id") or "").strip()
+    resultados, _ = _consultar_bd_salud(DB_TIME_BLOCKS, "TIME BLOCKS", paginar=True)
+    for p in resultados:
+        pr = p.get("properties", {})
+        p_fecha = ((pr.get("Fecha") or {}).get("date") or {}).get("start") or ""
+        if fecha and p_fecha != fecha:
+            continue
+        p_oid = "".join(t.get("plain_text", "") for t in (pr.get("Origen ID") or {}).get("rich_text", [])).strip()
+        p_tit = "".join(t.get("plain_text", "") for t in (pr.get("Título") or {}).get("title", [])).strip()
+        if (origen_id and p_oid == origen_id) or (titulo and p_tit == titulo):
+            return p.get("id") or ""
+    return ""
+
+
 def actualizar_time_block(datos):
     page_id = (datos.get("page_id") or "").strip()
-    if not page_id:
-        print("❌ [ACTUALIZAR TIME BLOCK]: falta page_id.")
-        sys.exit(1)
+    if not page_id or page_id.startswith("tb-loc-"):
+        page_id = _buscar_page_id_time_block(datos)
     props = _construir_propiedades_time_block(datos)
-    _ejecutar_request_notion("PATCH", f"https://api.notion.com/v1/pages/{page_id}", {"properties": props}, "ACTUALIZAR TIME BLOCK")
-    print(f"✅ [TIME BLOCK]: '{datos.get('titulo')}' ({page_id}) actualizado.")
+    if not page_id:
+        if not DB_TIME_BLOCKS:
+            print("❌ [ACTUALIZAR TIME BLOCK]: falta page_id y NOTION_DB_TIME_BLOCKS.")
+            sys.exit(1)
+        res = _ejecutar_request_notion(
+            "POST",
+            "https://api.notion.com/v1/pages",
+            {"parent": {"database_id": DB_TIME_BLOCKS}, "icon": {"type": "emoji", "emoji": "⏱️"}, "properties": props},
+            "CREAR TIME BLOCK",
+        )
+        page_id = res.get("id", "")
+        print(f"✅ [TIME BLOCK]: '{datos.get('titulo')}' creado al actualizar ({page_id}).")
+    else:
+        _ejecutar_request_notion("PATCH", f"https://api.notion.com/v1/pages/{page_id}", {"properties": props}, "ACTUALIZAR TIME BLOCK")
+        print(f"✅ [TIME BLOCK]: '{datos.get('titulo')}' ({page_id}) actualizado.")
 
     if datos.get("sync_origen"):
         origen = (datos.get("origen") or "").strip()

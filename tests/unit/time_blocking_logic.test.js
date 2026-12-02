@@ -16,6 +16,7 @@ const {
   formatearTimerMMSS,
   construirPayloadMicrotarea2Min,
   construirPayloadTimeBlock,
+  reconciliarBloquesLocales,
 } = require('../../src/utils/time_blocking_logic.js');
 
 describe('time_blocking_logic', () => {
@@ -107,6 +108,35 @@ describe('time_blocking_logic', () => {
     expect(res.eventosPrecolocados[0].titulo).toBe('Turno mañana');
     expect(res.cards.map((c) => c.origen)).toEqual(['Agenda', 'Meta']);
     expect(res.cards.map((c) => c.titulo)).toEqual(['Recordar mail', 'Caminata']);
+  });
+
+  test('reconciliarBloquesLocales deduplica tb-loc-* contra bloques reales de Notion y preserva completado', () => {
+    const notionBlocks = [
+      { id: 'notion-1', titulo: 'Pagar luz', fecha: '2026-12-02', inicio_min: 600, fin_min: 630, origen: 'Varios', origen_id: 'v1', completado: false },
+    ];
+    const localItems = [
+      { id: 'tb-loc-123', titulo: 'Pagar luz', fecha: '2026-12-02', inicio_min: 600, fin_min: 630, origen: 'Varios', origen_id: 'v1', completado: true },
+    ];
+    const { bloques, itemsRestantes } = reconciliarBloquesLocales(notionBlocks, localItems);
+    expect(bloques).toHaveLength(1);
+    expect(bloques[0].id).toBe('notion-1');
+    expect(bloques[0].completado).toBe(true);
+    expect(itemsRestantes).toHaveLength(0);
+  });
+
+  test('construirBandejaCards excluye de la lista de cards las tareas ya hechas', () => {
+    const tray = {
+      diariosHoy: [
+        { id: 'd1', nombre: 'Hecha en grilla', estado: 'Sin empezar' },
+        { id: 'd2', nombre: 'Ya hecha en Notion', estado: 'Hecha' },
+        { id: 'd3', nombre: 'Pendiente', estado: 'Sin empezar' },
+      ],
+      variosHoy: [{ id: 'v1', nombre: 'Vario hecho', estado: 'Hecha' }],
+      agendaHoy: [{ id: 'e1', nombre: 'Evento hecho', inicio: '2026-12-02', estado: 'Hecha' }],
+    };
+    const bloquesDia = [{ id: 'tb1', origen_id: 'd1', completado: true }];
+    const res = construirBandejaCards(tray, null, bloquesDia, '2026-12-02', '2026-12-02');
+    expect(res.cards.map((c) => c.titulo)).toEqual(['Pendiente']);
   });
 
   test('construirPayloadTimeBlock valida título y ajusta mínimo de 15 min', () => {

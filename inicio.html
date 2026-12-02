@@ -1150,6 +1150,7 @@
             data.dirty = true;
             _guardarFocoStorage(data);
             renderizarFocoInicio();
+            if (typeof renderizarTimeBlocking === "function") renderizarTimeBlocking();
         }
 
         function actualizarContadorFoco() {
@@ -1794,22 +1795,19 @@
         }
 
         function _cargarBloquesLocalTB() {
-            let base = Array.isArray(inicioTimeBlocks) ? [...inicioTimeBlocks] : [];
+            const base = Array.isArray(inicioTimeBlocks) ? [...inicioTimeBlocks] : [];
+            let resultado = base;
             try {
                 const raw = JSON.parse(localStorage.getItem(TB_LOCAL_KEY) || "null");
                 if (raw && Array.isArray(raw.items)) {
-                    const porId = new Map(base.map((b) => [b.id, b]));
-                    raw.items.forEach((it) => {
-                        if (it._eliminado) {
-                            porId.delete(it.id);
-                        } else {
-                            porId.set(it.id, it);
-                        }
-                    });
-                    base = [...porId.values()];
+                    const rec = reconciliarBloquesLocales(base, raw.items);
+                    resultado = rec.bloques;
+                    if (rec.itemsRestantes.length !== raw.items.length) {
+                        localStorage.setItem(TB_LOCAL_KEY, JSON.stringify({ items: rec.itemsRestantes.slice(-150) }));
+                    }
                 }
             } catch (_e) {}
-            _tbBloquesLocales = base;
+            _tbBloquesLocales = resultado;
             _cargarSyncBackupTB();
         }
 
@@ -2083,6 +2081,7 @@
                 const f = _leerFocoDiario();
                 if (f.prioridades[idx]) {
                     f.prioridades[idx].hecha = b.completado;
+                    f.dirty = true;
                     _guardarFocoStorage(f);
                     renderizarFocoInicio();
                 }
@@ -2090,10 +2089,6 @@
 
             _guardarCacheLocalTB(b);
             renderizarTimeBlocking();
-
-            if (String(b.id).startsWith("tb-loc-")) {
-                return;
-            }
 
             const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
             const payloadRes = construirPayloadTimeBlock({
@@ -2415,6 +2410,7 @@
                 const f = _leerFocoDiario();
                 if (f.prioridades[idx]) {
                     f.prioridades[idx].hecha = true;
+                    f.dirty = true;
                     _guardarFocoStorage(f);
                     renderizarFocoInicio();
                 }
