@@ -2928,21 +2928,14 @@ def sincronizar_time_blocks():
     if not ini_path.exists():
         return
 
-    diarios_ayer = [
-        t for t in _extraer_constante_json_html(BASE_DIR / "recordatorios-diarios.html", "tareasDiariasAyer", [])
-        if "sin empezar" in (t.get("estado") or "").lower()
-    ]
     diarios_hoy = [
         t for t in _extraer_constante_json_html(BASE_DIR / "recordatorios-diarios.html", "tareasDiariasHoy", [])
         if "sin empezar" in (t.get("estado") or "").lower()
     ]
     tray_data = {
-        "diariosAyer": diarios_ayer,
         "diariosHoy": diarios_hoy,
-        "variosAyer": _extraer_constante_json_html(BASE_DIR / "recordatorios-varios.html", "recordatoriosVariosAyer", []),
         "variosHoy": _extraer_constante_json_html(BASE_DIR / "recordatorios-varios.html", "recordatoriosVariosHoy", []),
         "variosSinFecha": _extraer_constante_json_html(BASE_DIR / "recordatorios-varios.html", "recordatoriosVariosSinFecha", []),
-        "agendaAyer": _extraer_constante_json_html(BASE_DIR / "agenda-personal.html", "agendaEventosAyer", []),
         "agendaHoy": _extraer_constante_json_html(BASE_DIR / "agenda-personal.html", "agendaEventosHoy", []),
         "agendaManana": _extraer_constante_json_html(BASE_DIR / "agenda-personal.html", "agendaEventosManana", []),
     }

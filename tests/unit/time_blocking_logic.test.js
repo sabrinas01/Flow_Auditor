@@ -89,24 +89,24 @@ describe('time_blocking_logic', () => {
     expect(res.cards.find((c) => c.origen_id === 'e2').subtitulo).toBe('Sin hora fija');
   });
 
-  test('construirBandejaCards en Ayer incluye diariosAyer, variosAyer, agendaAyer y metas', () => {
+  test('construirBandejaCards en Mañana incluye agendaManana y metas de mañana', () => {
     const tray = {
-      diariosAyer: [{ id: 'da1', nombre: 'Meditar ayer', estado: 'Sin empezar' }],
-      variosAyer: [{ id: 'va1', nombre: 'Llamar obra social' }],
-      agendaAyer: [
-        { id: 'ea1', nombre: 'Turno ayer', inicio: '2026-11-30T15:00:00-03:00', fin: '2026-11-30T16:00:00-03:00' },
-        { id: 'ea2', nombre: 'Recordar mail', inicio: '2026-11-30', fin: null },
+      diariosHoy: [{ id: 'd1', nombre: 'Solo hoy', estado: 'Sin empezar' }],
+      variosHoy: [{ id: 'v1', nombre: 'Solo hoy' }],
+      agendaManana: [
+        { id: 'em1', nombre: 'Turno mañana', inicio: '2026-12-02T15:00:00-03:00', fin: '2026-12-02T16:00:00-03:00' },
+        { id: 'em2', nombre: 'Recordar mail', inicio: '2026-12-02', fin: null },
       ],
     };
-    const focoAyer = {
+    const focoManana = {
       prioridades: [{ texto: 'Caminata', tag: 'Meta física', hecha: false }],
     };
 
-    const res = construirBandejaCards(tray, focoAyer, [], '2026-11-30', '2026-12-01');
+    const res = construirBandejaCards(tray, focoManana, [], '2026-12-02', '2026-12-01');
     expect(res.eventosPrecolocados).toHaveLength(1);
-    expect(res.eventosPrecolocados[0].titulo).toBe('Turno ayer');
-    expect(res.cards.map((c) => c.origen)).toEqual(['Diario', 'Varios', 'Agenda', 'Meta']);
-    expect(res.cards.map((c) => c.titulo)).toEqual(['Meditar ayer', 'Llamar obra social', 'Recordar mail', 'Caminata']);
+    expect(res.eventosPrecolocados[0].titulo).toBe('Turno mañana');
+    expect(res.cards.map((c) => c.origen)).toEqual(['Agenda', 'Meta']);
+    expect(res.cards.map((c) => c.titulo)).toEqual(['Recordar mail', 'Caminata']);
   });
 
   test('construirPayloadTimeBlock valida título y ajusta mínimo de 15 min', () => {

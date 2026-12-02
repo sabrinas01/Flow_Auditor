@@ -286,7 +286,6 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="inline-flex items-center rounded-xl bg-[#18181d] border border-white/[0.08] p-1 gap-1">
-                            <button id="tb-btn-ayer" type="button" onclick="cambiarDiaTimeBlock(-1)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all">← Ayer</button>
                             <button id="tb-btn-hoy" type="button" onclick="cambiarDiaTimeBlock(0)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#38bdf8] text-[#082f49] transition-all">Hoy</button>
                             <button id="tb-btn-manana" type="button" onclick="cambiarDiaTimeBlock(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all">Mañana →</button>
                         </div>
@@ -1850,12 +1849,12 @@
         }
 
         function cambiarDiaTimeBlock(offset) {
-            _tbOffsetDias = offset;
+            _tbOffsetDias = offset === 1 ? 1 : 0;
             _tbCardSeleccionada = null;
-            [[-1, "tb-btn-ayer"], [0, "tb-btn-hoy"], [1, "tb-btn-manana"]].forEach(([val, id]) => {
+            [[0, "tb-btn-hoy"], [1, "tb-btn-manana"]].forEach(([val, id]) => {
                 const btn = document.getElementById(id);
                 if (!btn) return;
-                btn.className = val === offset
+                btn.className = val === _tbOffsetDias
                     ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-[#38bdf8] text-[#082f49] transition-all"
                     : "px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all";
             });
@@ -2448,7 +2447,7 @@
         function renderizarTimeBlocking(hacerScrollInicial = false) {
             const hoyIso = _tbFechaOffsetISO(0);
             const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
-            const etiquetaDia = _tbOffsetDias === 0 ? `Hoy · ${fechaSel}` : (_tbOffsetDias === -1 ? `Ayer · ${fechaSel}` : `Mañana · ${fechaSel}`);
+            const etiquetaDia = _tbOffsetDias === 1 ? `Mañana · ${fechaSel}` : `Hoy · ${fechaSel}`;
             const lblEl = document.getElementById("tb-fecha-label");
             if (lblEl) lblEl.textContent = etiquetaDia;
 
