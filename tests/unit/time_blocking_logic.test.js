@@ -6,6 +6,7 @@ const {
   parsearHoraAMin,
   redondearSlot15,
   detectarSolapamiento,
+  buscarProximoHuecoLibre15,
   asignarColumnasSolapamiento,
   evaluarAlertaSinPausaDetallada,
   calcularAlertaSinPausa,
@@ -85,6 +86,25 @@ describe('time_blocking_logic', () => {
       { id: '2', titulo: 'Bloque 2', inicio_min: 630, fin_min: 690, origen: 'Meta' },
     ];
     expect(evaluarAlertaSinPausaDetallada(conOcio).alerta).toBe(false);
+  });
+
+  test('buscarProximoHuecoLibre15 salta bloques ocupados y devuelve el próximo hueco libre o fallback', () => {
+    const bloques = [
+      { id: '1', inicio_min: 660, fin_min: 675 },
+      { id: '2', inicio_min: 675, fin_min: 705 },
+    ];
+    expect(buscarProximoHuecoLibre15(bloques, 660, 15)).toEqual({
+      inicio_min: 705,
+      fin_min: 720,
+      solapado: false,
+    });
+
+    const todoOcupado = [{ id: 'full', inicio_min: 1410, fin_min: 1440 }];
+    expect(buscarProximoHuecoLibre15(todoOcupado, 1410, 15)).toEqual({
+      inicio_min: 1410,
+      fin_min: 1425,
+      solapado: true,
+    });
   });
 
   test('construirBandejaCards precoloca eventos con hora, incluye metas y marca En grilla', () => {

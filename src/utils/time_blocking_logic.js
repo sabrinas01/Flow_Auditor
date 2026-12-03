@@ -55,6 +55,18 @@ function detectarSolapamiento(bloques, candidato, excluirId = "") {
   });
 }
 
+function buscarProximoHuecoLibre15(bloques, desdeMin, duracionMin = SLOT_MIN) {
+  const dur = Math.max(SLOT_MIN, Number(duracionMin) || SLOT_MIN);
+  const iniBase = redondearSlot15(desdeMin, false);
+  for (let cand = iniBase; cand <= 1440 - dur; cand += SLOT_MIN) {
+    const sol = detectarSolapamiento(bloques, { inicio_min: cand, fin_min: cand + dur }, "");
+    if (sol.length === 0) {
+      return { inicio_min: cand, fin_min: cand + dur, solapado: false };
+    }
+  }
+  return { inicio_min: iniBase, fin_min: Math.min(1440, iniBase + dur), solapado: true };
+}
+
 function asignarColumnasSolapamiento(bloques) {
   const ordenados = [...(bloques || [])]
     .filter((b) => Number.isFinite(Number(b.inicio_min)) && Number.isFinite(Number(b.fin_min)))
@@ -475,6 +487,7 @@ if (typeof module !== "undefined" && module.exports) {
     parsearHoraAMin,
     redondearSlot15,
     detectarSolapamiento,
+    buscarProximoHuecoLibre15,
     asignarColumnasSolapamiento,
     evaluarAlertaSinPausaDetallada,
     calcularAlertaSinPausa,

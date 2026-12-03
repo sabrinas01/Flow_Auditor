@@ -3,6 +3,7 @@ const {
   PREFS_DEFAULT,
   NOTIFS_DEFAULT,
   estaEnBlindajeNocturno,
+  estaEnVentanaLoteCompasivo,
   SomaticShell,
 } = require('../../src/utils/somatic_shell.js');
 
@@ -23,11 +24,8 @@ describe('somatic_shell', () => {
     expect(PREFS_DEFAULT.focoProfundo).toBe(false);
   });
 
-  test('incluye notificaciones somáticas iniciales clasificadas por categoría (sin Notion Sync ni Hábitos fijos)', () => {
-    const cats = NOTIFS_DEFAULT.map((n) => n.cat);
-    expect(cats).toContain('Biológicas');
-    expect(cats).not.toContain('Notion Sync');
-    expect(cats).not.toContain('Hábitos');
+  test('no incluye notificaciones fijas falsas por defecto (todo es dinámico)', () => {
+    expect(NOTIFS_DEFAULT).toEqual([]);
   });
 
   test('expone acceso global de Token (abrirToken, guardarToken, borrarToken)', () => {
@@ -159,5 +157,40 @@ describe('somatic_shell', () => {
     SomaticShell.sincronizarEstadoHabitos();
     lista = JSON.parse(localStorage.getItem('asistente_sabry:somatic_notifs_v1'));
     expect(lista.some((n) => n.id === 'n-hab-pendientes')).toBe(false);
+  });
+
+  test('sincronizarPreferenciasBiologicas evalúa transición 1 día antes, protección lútea, cervical 90m e hidratación 120m', () => {
+    document.body.innerHTML = '';
+    localStorage.clear();
+    SomaticShell.abrirNotificaciones();
+    SomaticShell.cerrarTodo();
+
+    localStorage.setItem('asistente_sabry:ciclo_snapshot_v1', JSON.stringify({
+      fecha: '2026-12-03',
+      faseActual: 'Ovulatoria',
+      proximaFase: 'Fase Lútea',
+      diasHastaProxima: 1,
+      energiaPct: 40,
+      disponibilidad: 'Baja / Resguardo',
+    }));
+
+    const ahoraTest = new Date('2026-12-03T09:35:00');
+    const hace125Min = ahoraTest.getTime() - 125 * 60000;
+    localStorage.setItem('asistente_sabry:somatic_timers_v1', JSON.stringify({
+      lastCervicalMs: hace125Min,
+      lastHydrationMs: hace125Min,
+    }));
+
+    // Ventana de Lote Compasivo: 09:35
+    expect(estaEnVentanaLoteCompasivo(ahoraTest)).toBe(true);
+    expect(estaEnVentanaLoteCompasivo(new Date('2026-12-03T11:00:00'))).toBe(false);
+
+    SomaticShell.sincronizarPreferenciasBiologicas(ahoraTest);
+    const lista = JSON.parse(localStorage.getItem('asistente_sabry:somatic_notifs_v1'));
+    const ids = lista.map((n) => n.id);
+    expect(ids).toContain('n-bio-transicion-lutea');
+    expect(ids).toContain('n-bio-proteccion-lutea');
+    expect(ids).toContain('n-bio-cervical');
+    expect(ids).toContain('n-bio-hidratacion');
   });
 });

@@ -21,6 +21,12 @@
   const NOTION_SYNC_NOTIF_ID = "n-notion-sync";
   const HABITOS_SNAPSHOT_KEY = "asistente_sabry:habitos_hoy_snapshot_v1";
   const HABITOS_NOTIF_ID = "n-hab-pendientes";
+  const CICLO_SNAPSHOT_KEY = "asistente_sabry:ciclo_snapshot_v1";
+  const TIMERS_KEY = "asistente_sabry:somatic_timers_v1";
+  const TRANSICION_NOTIF_ID = "n-bio-transicion-lutea";
+  const PROTECCION_LUTEA_NOTIF_ID = "n-bio-proteccion-lutea";
+  const CERVICAL_NOTIF_ID = "n-bio-cervical";
+  const HIDRATACION_NOTIF_ID = "n-bio-hidratacion";
   const GITHUB_OWNER = "sabrinas01";
   const GITHUB_REPO = "Flow_Auditor";
 
@@ -51,9 +57,7 @@
     focoProfundo: false,
   };
 
-  const NOTIFS_DEFAULT = [
-    { id: "n-bio-1", cat: "Biológicas", titulo: "Recordatorio de hidratación & enraizamiento", detalle: "Tomá un vaso de agua tibia y soltá los hombros 30 segundos.", hora: "Hoy" },
-  ];
+  const NOTIFS_DEFAULT = [];
 
   function leerPrefs() {
     try {
@@ -108,6 +112,15 @@
     if (!prefs || !prefs.blindajeNocturno) return false;
     const min = _minActualART(date);
     return min >= 90 && min < 360; // 01:30 a 06:00 AM
+  }
+
+  function estaEnVentanaLoteCompasivo(date = new Date()) {
+    const min = _minActualART(date);
+    return (
+      (min >= 570 && min < 600) || // 09:30 - 09:59
+      (min >= 840 && min < 870) || // 14:00 - 14:29
+      (min >= 1170 && min < 1200)  // 19:30 - 19:59
+    );
   }
 
   function _leerDescartePausa() {
@@ -223,6 +236,9 @@
           <span class="material-symbols-outlined text-[17px]">vpn_key</span>
         </button>
       </div>
+
+      <!-- TOAST CONFIRMACIÓN RÁPIDA (MARGEN INFERIOR DERECHO) -->
+      <div id="ss-toast-confirm" class="hidden fixed bottom-16 right-4 z-[56] max-w-[calc(100vw-2rem)] rounded-xl bg-[#111115]/95 border border-[#83da85]/50 px-4 py-2.5 shadow-2xl backdrop-blur-xl text-[12px] font-bold text-[#83da85]"></div>
 
       <!-- TOAST FLOTANTE ALERTA SIN PAUSA (MARGEN INFERIOR DERECHO) -->
       <div id="ss-toast-pausa" class="hidden fixed bottom-16 right-4 z-[55] w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-[#111115]/95 border border-[#83da85]/40 p-4 shadow-2xl backdrop-blur-xl space-y-2.5">
@@ -457,6 +473,14 @@
         const t = document.getElementById("ss-toast-pausa");
         if (t) t.classList.add("hidden");
       }
+      if (id === CERVICAL_NOTIF_ID || id === HIDRATACION_NOTIF_ID) {
+        try {
+          const timers = JSON.parse(localStorage.getItem(TIMERS_KEY) || "{}");
+          if (id === CERVICAL_NOTIF_ID) timers.lastCervicalMs = Date.now();
+          if (id === HIDRATACION_NOTIF_ID) timers.lastHydrationMs = Date.now();
+          localStorage.setItem(TIMERS_KEY, JSON.stringify(timers));
+        } catch (e) {}
+      }
       const lista = leerNotifs().filter((n) => n.id !== id);
       guardarNotifs(lista);
       this._renderNotifs();
@@ -585,13 +609,23 @@
         this.sincronizarAlertaSinPausa({ ...elegido, blockCount: snap.blocks.length }, { fecha: hoy });
       } catch (e) {}
     },
+    _mostrarConfirmPausa(texto) {
+      const el = document.getElementById("ss-toast-confirm");
+      if (!el) return;
+      el.textContent = texto;
+      el.classList.remove("hidden");
+      setTimeout(() => {
+        const cur = document.getElementById("ss-toast-confirm");
+        if (cur) cur.classList.add("hidden");
+      }, 3500);
+    },
     agregarPausa15Min() {
       const notif = leerNotifs().find((n) => n.id === PAUSA_NOTIF_ID);
       const tramoFinMin = notif && notif.meta && Number.isFinite(Number(notif.meta.tramoFinMin))
         ? Number(notif.meta.tramoFinMin)
         : Math.floor(_minActualART() / 15) * 15;
-      const ini = Math.max(0, Math.min(1425, Math.round(tramoFinMin / 15) * 15));
-      const fin = Math.min(1440, ini + 15);
+      let ini = Math.max(0, Math.min(1425, Math.round(tramoFinMin / 15) * 15));
+      let fin = Math.min(1440, ini + 15);
 
       const toast = document.getElementById("ss-toast-pausa");
       if (toast) toast.classList.add("hidden");
@@ -602,6 +636,22 @@
       }
 
       const hoy = _hoyIsoART();
+      try {
+        const rawSnap = JSON.parse(localStorage.getItem(TB_SNAPSHOT_KEY) || "null");
+        const bloquesSnap = rawSnap && rawSnap.fecha === hoy && Array.isArray(rawSnap.blocks) ? rawSnap.blocks : [];
+        const buscarFn = global.buscarProximoHuecoLibre15 || (typeof buscarProximoHuecoLibre15 === "function" ? buscarProximoHuecoLibre15 : null);
+        if (buscarFn) {
+          const slot = buscarFn(bloquesSnap, ini, 15);
+          ini = slot.inicio_min;
+          fin = slot.fin_min;
+        } else {
+          for (let cand = ini; cand <= 1425; cand += 15) {
+            const hay = bloquesSnap.some((b) => Number(b.inicio_min) < cand + 15 && Number(b.fin_min) > cand);
+            if (!hay) { ini = cand; fin = Math.min(1440, cand + 15); break; }
+          }
+        }
+      } catch (e) {}
+
       const nuevo = {
         id: `tb-loc-${Date.now()}`,
         titulo: "☕ Pausa",
@@ -636,7 +686,99 @@
         if (typeof fetch === "function") fetch(url, options).catch(() => {});
       }
 
+      this._mostrarConfirmPausa(`☕ Pausa guardada de ${_fmtHora(ini)} a ${_fmtHora(fin)}`);
       this.evaluarSnapshotTiempoReal();
+    },
+    sincronizarPreferenciasBiologicas(ahoraDate = new Date()) {
+      const prefs = leerPrefs();
+      const hoy = _hoyIsoART();
+      const ahoraMs = ahoraDate.getTime();
+      const enBlindaje = estaEnBlindajeNocturno(ahoraDate, prefs);
+      const permiteDisparoAuto = !enBlindaje && (!prefs.loteCompasivo || estaEnVentanaLoteCompasivo(ahoraDate));
+
+      let ciclo = null;
+      try { ciclo = JSON.parse(localStorage.getItem(CICLO_SNAPSHOT_KEY) || "null"); } catch (e) {}
+
+      let timers = {};
+      try { timers = JSON.parse(localStorage.getItem(TIMERS_KEY) || "{}"); } catch (e) {}
+      let timersDirty = false;
+      if (!Number.isFinite(Number(timers.lastCervicalMs))) { timers.lastCervicalMs = ahoraMs; timersDirty = true; }
+      if (!Number.isFinite(Number(timers.lastHydrationMs))) { timers.lastHydrationMs = ahoraMs; timersDirty = true; }
+      if (timersDirty) {
+        try { localStorage.setItem(TIMERS_KEY, JSON.stringify(timers)); } catch (e) {}
+      }
+
+      const existentes = leerNotifs();
+      const mapExist = new Map(existentes.map((n) => [n.id, n]));
+      const idsControlados = new Set([TRANSICION_NOTIF_ID, PROTECCION_LUTEA_NOTIF_ID, CERVICAL_NOTIF_ID, HIDRATACION_NOTIF_ID, "n-bio-1"]);
+      const base = existentes.filter((n) => !idsControlados.has(n.id));
+      const nuevas = [];
+
+      // 1. Transición Hormonal (1 día antes de Fase Lútea)
+      const proxLower = (ciclo && ciclo.proximaFase ? String(ciclo.proximaFase) : "").toLowerCase();
+      if (prefs.transicionHormonal && ciclo && (proxLower.includes("lútea") || proxLower.includes("lutea")) && Number(ciclo.diasHastaProxima) === 1) {
+        nuevas.push({
+          id: TRANSICION_NOTIF_ID,
+          cat: "Biológicas",
+          hora: "Mañana",
+          titulo: "Mañana inicia tu Fase Lútea",
+          detalle: "Transición hormonal en 1 día — bajá un cambio y priorizá descanso.",
+        });
+      }
+
+      // 2. Protección Fase Lútea (energía < 60% o disponibilidad Baja / Resguardo)
+      if (prefs.proteccionLutea && ciclo && (Number(ciclo.energiaPct) < 60 || ciclo.disponibilidad === "Baja / Resguardo")) {
+        nuevas.push({
+          id: PROTECCION_LUTEA_NOTIF_ID,
+          cat: "Biológicas",
+          hora: "Energía < 60%",
+          titulo: "Protección Fase Lútea activa",
+          detalle: "Energía estimada baja — priorizá máximo 3 focos livianos hoy.",
+        });
+      }
+
+      // 3. Tensión Cervical & Postura (cada 90 min)
+      if (prefs.tensionCervical) {
+        const yaExiste = mapExist.get(CERVICAL_NOTIF_ID);
+        let tb90 = false;
+        try {
+          const snap = JSON.parse(localStorage.getItem(TB_SNAPSHOT_KEY) || "null");
+          const evalFn = global.evaluarAlertaSinPausaDetallada || (typeof evaluarAlertaSinPausaDetallada === "function" ? evaluarAlertaSinPausaDetallada : null);
+          if (snap && snap.fecha === hoy && Array.isArray(snap.blocks) && evalFn) {
+            tb90 = evalFn(snap.blocks, 90).alerta;
+          }
+        } catch (e) {}
+        const elapsed90 = (ahoraMs - Number(timers.lastCervicalMs)) >= 90 * 60000;
+        if (yaExiste || (permiteDisparoAuto && (elapsed90 || tb90))) {
+          nuevas.push(yaExiste || {
+            id: CERVICAL_NOTIF_ID,
+            cat: "Biológicas",
+            hora: "Cada 90m",
+            titulo: "Pausa cervical & postura",
+            detalle: "Soltá hombros, girá el cuello suave y estirá la espalda 1 minuto.",
+          });
+        }
+      }
+
+      // 4. Hidratación & Enraizamiento (cada 120 min)
+      if (prefs.hidratacion) {
+        const yaExiste = mapExist.get(HIDRATACION_NOTIF_ID);
+        const elapsed120 = (ahoraMs - Number(timers.lastHydrationMs)) >= 120 * 60000;
+        if (yaExiste || (permiteDisparoAuto && elapsed120)) {
+          nuevas.push(yaExiste || {
+            id: HIDRATACION_NOTIF_ID,
+            cat: "Biológicas",
+            hora: "Cada 2h",
+            titulo: "Hidratación & enraizamiento",
+            detalle: "Tomá un vaso de agua y apoyá los pies firmes en el suelo.",
+          });
+        }
+      }
+
+      guardarNotifs([...base, ...nuevas]);
+      this._actualizarBadgeNotifs();
+      const drawer = document.getElementById("ss-drawer-notifs");
+      if (drawer && !drawer.classList.contains("hidden")) this._renderNotifs();
     },
     obtenerPendientesNotion() {
       const pendientes = [];
@@ -1031,11 +1173,11 @@
       m.classList.remove("hidden"); m.classList.add("flex");
       const prefs = leerPrefs();
       const items = [
-        ["transicionHormonal", "Transición Hormonal (Ciclo Femenino)", "Aviso suave 48h antes de fase lútea"],
+        ["transicionHormonal", "Transición Hormonal (Ciclo Femenino)", "Aviso en badge y drawer 1 día antes de fase lútea"],
         ["sobrecargaVFC", "Detector de Sobrecarga Simpática", "Alerta ≥ 2h continuas sin pausa en el planificador"],
-        ["hidratacion", "Hidratación & Enraizamiento", "Recordatorios gentiles de agua y pausa"],
-        ["tensionCervical", "Tensión Cervical & Postura", "Sugerencia de estiramiento cada 90 min"],
-        ["loteCompasivo", "Lote Compasivo (Batching Calmado)", "Agrupa avisos en 09:30 • 14:00 • 19:30"],
+        ["hidratacion", "Hidratación & Enraizamiento", "Recordatorio en badge y drawer cada 120 min"],
+        ["tensionCervical", "Tensión Cervical & Postura", "Sugerencia en badge y drawer cada 90 min"],
+        ["loteCompasivo", "Lote Compasivo (Batching Calmado)", "Agrupa avisos automáticos en 09:30 • 14:00 • 19:30"],
         ["ceroCulpa", "Modo Cero Culpa", "Oculta contadores rojos punitivos de atraso"],
         ["blindajeNocturno", "Blindaje Nocturno (01:30–06:00 AM)", "Silencia avisos flotantes durante la madrugada"],
         ["proteccionLutea", "Protección Fase Lútea", "Prioriza máximo 3 focos si energía < 60%"],
@@ -1058,6 +1200,9 @@
       }
       if (key === "ceroCulpa") {
         this.sincronizarEstadoHabitos();
+      }
+      if (["transicionHormonal", "hidratacion", "tensionCervical", "loteCompasivo", "proteccionLutea", "blindajeNocturno"].includes(key)) {
+        this.sincronizarPreferenciasBiologicas();
       }
       this._actualizarBadgeNotifs();
     },
@@ -1154,12 +1299,16 @@
       SomaticShell._actualizarIndicadorToken();
       SomaticShell.sincronizarEstadoNotion();
       SomaticShell.sincronizarEstadoHabitos();
+      SomaticShell.sincronizarPreferenciasBiologicas();
       SomaticShell._actualizarBadgeNotifs();
       SomaticShell.evaluarSnapshotTiempoReal();
       if (navigator.onLine !== false && SomaticShell._leerToken() && SomaticShell.obtenerPendientesNotion().length > 0) {
         SomaticShell.reintentarPendientesNotion({ silencioso: true });
       }
-      setInterval(() => SomaticShell.evaluarSnapshotTiempoReal(), 60000);
+      setInterval(() => {
+        SomaticShell.evaluarSnapshotTiempoReal();
+        SomaticShell.sincronizarPreferenciasBiologicas();
+      }, 60000);
       const syncOnline = () => {
         const b = document.getElementById("ss-offline-banner");
         if (b) b.classList.toggle("hidden", navigator.onLine !== false);
@@ -1190,6 +1339,6 @@
 
   global.SomaticShell = SomaticShell;
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { MODULOS_NAVEGACION, PREFS_DEFAULT, NOTIFS_DEFAULT, estaEnBlindajeNocturno, SomaticShell };
+    module.exports = { MODULOS_NAVEGACION, PREFS_DEFAULT, NOTIFS_DEFAULT, estaEnBlindajeNocturno, estaEnVentanaLoteCompasivo, SomaticShell };
   }
 })(typeof window !== "undefined" ? window : globalThis);
