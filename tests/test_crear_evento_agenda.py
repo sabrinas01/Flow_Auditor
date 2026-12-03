@@ -507,9 +507,9 @@ def test_crear_desarrollo_personal(monkeypatch):
 
 def test_guardar_cita_libro_ocio(monkeypatch):
     monkeypatch.setattr(extract_and_audit, "NOTION_API_KEY", "secret-token-de-prueba")
-    monkeypatch.setattr(extract_and_audit, "DB_LIBROS", "L" * 32)
+    monkeypatch.setattr(extract_and_audit, "DB_FRASES", "F" * 32)
 
-    mock_post = Mock(return_value=_mock_respuesta_creada("lib-ocr-1"))
+    mock_post = Mock(return_value=_mock_respuesta_creada("frase-ocr-1"))
     with patch.object(extract_and_audit.requests, "post", mock_post):
         extract_and_audit.guardar_cita_libro_ocio({
             "titulo": "Hábitos Atómicos",
@@ -517,8 +517,9 @@ def test_guardar_cita_libro_ocio(monkeypatch):
             "texto": "Los hábitos son el interés compuesto de la mejora personal.",
         })
         body = mock_post.call_args[1]["json"]
-        assert body["properties"]["Title"] == {"title": [{"text": {"content": "Hábitos Atómicos"}}]}
-        assert body["children"][0]["quote"]["rich_text"][0]["text"]["content"].startswith("Los hábitos")
+        assert body["parent"] == {"database_id": "F" * 32}
+        assert body["properties"]["Frase"] == {"title": [{"text": {"content": "Los hábitos son el interés compuesto de la mejora personal."}}]}
+        assert body["properties"]["Autor"] == {"rich_text": [{"text": {"content": "James Clear — Hábitos Atómicos"}}]}
 
 
 def test_crear_habito_disciplina(monkeypatch):

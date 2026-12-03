@@ -2437,35 +2437,34 @@ def actualizar_desarrollo_personal(datos):
 
 
 def guardar_cita_libro_ocio(datos):
-    if not DB_LIBROS:
-        print("❌ [CITA LIBRO OCR]: NOTION_DB_LIBROS no configurada.")
+    if not DB_FRASES:
+        print("❌ [CITA LIBRO OCR]: NOTION_DB_FRASES no configurada.")
         sys.exit(1)
-    titulo = (datos.get("titulo") or "").strip() or "Cita escaneada"
+    titulo = (datos.get("titulo") or "").strip()
     texto = (datos.get("texto") or "").strip()
     if not texto:
         print("❌ [CITA LIBRO OCR]: falta texto.")
         sys.exit(1)
-    props = {
-        "Title": {"title": [{"text": {"content": titulo}}]},
-        "Estado": {"status": {"name": "Leyendo"}},
-    }
+
     autor = (datos.get("autor") or "").strip()
-    if autor:
-        props["Autor"] = {"rich_text": [{"text": {"content": autor}}]}
-    body = {
-        "parent": {"database_id": DB_LIBROS},
-        "icon": {"type": "emoji", "emoji": "📖"},
-        "properties": props,
-        "children": [
-            {
-                "object": "block",
-                "type": "quote",
-                "quote": {"rich_text": [{"type": "text", "text": {"content": texto[:1900]}}]},
-            }
-        ],
-    }
-    res = _ejecutar_request_notion("POST", "https://api.notion.com/v1/pages", body, "CITA LIBRO OCR")
-    print(f"✅ [CITA LIBRO OCR]: '{titulo}' guardado ({res.get('id', '?')}).")
+    titulo_real = titulo if titulo and titulo != "Cita escaneada" else ""
+    if autor and titulo_real:
+        autor_frase = f"{autor} — {titulo_real}"
+    else:
+        autor_frase = autor or titulo_real
+
+    crear_frase_relacion({"frase": texto, "autor": autor_frase})
+
+    if datos.get("agregar_pendiente") and DB_LIBROS and titulo_real:
+        existentes, _ = _consultar_bd_salud(DB_LIBROS, "LIBROS OCR", page_size=100, paginar=True)
+        ya_existe = any(
+            "".join(t.get("plain_text", "") for t in ((lp.get("properties", {}).get("Title") or {}).get("title", []))).strip().lower() == titulo_real.lower()
+            for lp in (existentes or [])
+        )
+        if ya_existe:
+            print(f"ℹ️ [LIBRO OCIO OCR]: '{titulo_real}' ya existe en Ocio, no se duplica.")
+        else:
+            crear_libro_ocio({"titulo": titulo_real, "autor": autor, "estado": "No empezado"})
 
 
 def sincronizar_habitos_disciplina(timestamps, app_version):

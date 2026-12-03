@@ -16,7 +16,13 @@ describe('ocr_scanner', () => {
     expect(construirSolicitudOcrNotion('libro', 'Párrafo citado', { titulo: 'Hábitos Atómicos', autor: 'James Clear' })).toEqual({
       ok: true,
       accion: 'guardar_cita_libro_ocio',
-      datos: { titulo: 'Hábitos Atómicos', autor: 'James Clear', texto: 'Párrafo citado' },
+      datos: { titulo: 'Hábitos Atómicos', autor: 'James Clear', texto: 'Párrafo citado', agregar_pendiente: false },
+    });
+
+    expect(construirSolicitudOcrNotion('libro', 'Párrafo citado', { titulo: 'Hábitos Atómicos', autor: 'James Clear', agregarPendiente: true })).toEqual({
+      ok: true,
+      accion: 'guardar_cita_libro_ocio',
+      datos: { titulo: 'Hábitos Atómicos', autor: 'James Clear', texto: 'Párrafo citado', agregar_pendiente: true },
     });
 
     expect(construirSolicitudOcrNotion('afirmacion', 'Merezco descanso', { categoria: '🛡️ Autorrespeto' })).toEqual({
