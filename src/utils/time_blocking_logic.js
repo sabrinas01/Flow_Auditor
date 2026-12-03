@@ -11,7 +11,9 @@ const UMBRAL_SIN_PAUSA_MIN = 120;
 
 const BLOQUES_MANUALES_PRESETS = [
   { id: "dormir", label: "😴 Dormir", duracion: 480 },
-  { id: "descanso", label: "☕ Descanso", duracion: 15 },
+  { id: "pausa", label: "☕ Pausa", duracion: 15 },
+  { id: "ocio", label: "🎮 Ocio", duracion: 30 },
+  { id: "libre", label: "🌿 Libre", duracion: 30 },
   { id: "almuerzo", label: "🍽️ Almuerzo", duracion: 45 },
   { id: "cena", label: "🌙 Cena", duracion: 45 },
   { id: "no_planeada", label: "⚡ Actividad no planeada", duracion: 30 },
@@ -79,34 +81,82 @@ function asignarColumnasSolapamiento(bloques) {
 
 function _esBloquePausa(b) {
   const t = `${b.titulo || ""} ${b.origen || ""}`.toLowerCase();
-  return t.includes("descanso") || t.includes("dormir") || t.includes("almuerzo") || t.includes("cena") || t.includes("pausa");
+  return (
+    t.includes("pausa") ||
+    t.includes("descanso") ||
+    t.includes("dormir") ||
+    t.includes("almuerzo") ||
+    t.includes("cena") ||
+    t.includes("ocio") ||
+    t.includes("libre")
+  );
 }
 
-function calcularAlertaSinPausa(bloques, umbralMin = UMBRAL_SIN_PAUSA_MIN) {
-  const activos = (bloques || [])
-    .filter((b) => !_esBloquePausa(b) && Number.isFinite(Number(b.inicio_min)) && Number.isFinite(Number(b.fin_min)))
-    .map((b) => ({ ini: Number(b.inicio_min), fin: Number(b.fin_min) }))
-    .sort((a, b) => a.ini - b.ini);
+/**
+ * Evalúa tramos continuos de trabajo sin bloque explícito de pausa.
+ * Los huecos vacíos en la grilla NO reinician la racha ni suman minutos trabajados;
+ * solo un bloque de pausa explícito reinicia el contador.
+ */
+function evaluarAlertaSinPausaDetallada(bloques, umbralMin = UMBRAL_SIN_PAUSA_MIN) {
+  const validos = (bloques || [])
+    .filter((b) => Number.isFinite(Number(b.inicio_min)) && Number.isFinite(Number(b.fin_min)))
+    .map((b) => ({
+      ini: Number(b.inicio_min),
+      fin: Number(b.fin_min),
+      esPausa: _esBloquePausa(b),
+    }))
+    .filter((b) => b.fin > b.ini)
+    .sort((a, b) => (a.ini - b.ini) || (a.esPausa ? -1 : 1));
 
-  if (activos.length === 0) return { alerta: false, maxContinuoMin: 0 };
+  if (validos.length === 0) {
+    return { alerta: false, maxContinuoMin: 0, tramoInicioMin: null, tramoFinMin: null };
+  }
 
-  let curIni = activos[0].ini;
-  let curFin = activos[0].fin;
-  let maxContinuo = curFin - curIni;
+  let streakMin = 0;
+  let tramoIni = null;
+  let tramoFin = null;
+  let cursorFin = 0;
 
-  for (let i = 1; i < activos.length; i++) {
-    if (activos[i].ini <= curFin) {
-      curFin = Math.max(curFin, activos[i].fin);
-    } else {
-      curIni = activos[i].ini;
-      curFin = activos[i].fin;
+  let maxContinuo = 0;
+  let bestIni = null;
+  let bestFin = null;
+
+  for (let i = 0; i < validos.length; i++) {
+    const b = validos[i];
+    if (b.esPausa) {
+      streakMin = 0;
+      tramoIni = null;
+      tramoFin = null;
+      cursorFin = Math.max(cursorFin, b.fin);
+      continue;
     }
-    maxContinuo = Math.max(maxContinuo, curFin - curIni);
+    const effIni = Math.max(b.ini, cursorFin);
+    if (b.fin > effIni) {
+      streakMin += (b.fin - effIni);
+      if (tramoIni === null) tramoIni = b.ini;
+      tramoFin = Math.max(tramoFin || 0, b.fin);
+      cursorFin = Math.max(cursorFin, b.fin);
+      if (streakMin > maxContinuo || (streakMin === maxContinuo && bestIni === null)) {
+        maxContinuo = streakMin;
+        bestIni = tramoIni;
+        bestFin = tramoFin;
+      }
+    }
   }
 
   return {
-    alerta: maxContinuo > umbralMin,
+    alerta: maxContinuo >= umbralMin,
     maxContinuoMin: maxContinuo,
+    tramoInicioMin: bestIni,
+    tramoFinMin: bestFin,
+  };
+}
+
+function calcularAlertaSinPausa(bloques, umbralMin = UMBRAL_SIN_PAUSA_MIN) {
+  const res = evaluarAlertaSinPausaDetallada(bloques, umbralMin);
+  return {
+    alerta: res.alerta,
+    maxContinuoMin: res.maxContinuoMin,
   };
 }
 
@@ -426,6 +476,7 @@ if (typeof module !== "undefined" && module.exports) {
     redondearSlot15,
     detectarSolapamiento,
     asignarColumnasSolapamiento,
+    evaluarAlertaSinPausaDetallada,
     calcularAlertaSinPausa,
     construirBandejaCards,
     esBloqueVinculado,

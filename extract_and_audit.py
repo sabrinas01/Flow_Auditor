@@ -2487,6 +2487,7 @@ def sincronizar_habitos_disciplina(timestamps, app_version):
             "modulo": ((pr.get("Módulo") or {}).get("select") or {}).get("name"),
             "estado": ((pr.get("Estado") or {}).get("select") or {}).get("name"),
             "categoria": ((pr.get("Categoría") or {}).get("select") or {}).get("name"),
+            "etiquetas": [o.get("name") for o in (pr.get("Etiquetas") or {}).get("multi_select", []) if o.get("name")],
             "frecuencia_meta": "".join(t.get("plain_text", "") for t in (pr.get("Frecuencia / Meta") or {}).get("rich_text", [])),
             "racha_progreso": (pr.get("Racha / Progreso") or {}).get("number"),
             "ultima_fecha": ((pr.get("Última fecha") or {}).get("date") or {}).get("start"),
@@ -2514,7 +2515,8 @@ def sincronizar_habitos_disciplina(timestamps, app_version):
     opciones = {
         "modulos": _opciones_de_schema(sch, "Módulo", "select", ["🔥 Hábito", "🎓 Formación / Curso"]),
         "estados": _opciones_de_schema(sch, "Estado", "select", ["Activo", "Por empezar", "En progreso", "En pausa", "Completado"]),
-        "categorias": _opciones_de_schema(sch, "Categoría", "select", ["🌅 Mañana", "🌙 Noche", "🧠 Mente & Foco", "💪 Cuerpo & Salud", "💼 Carrera & Tech"]),
+        "categorias": _opciones_de_schema(sch, "Categoría", "select", ["🌅 Mañana", "😴 Siesta", "☀️ Tarde", "🌙 Noche"]),
+        "etiquetas": _opciones_de_schema(sch, "Etiquetas", "multi_select", ["🧠 Mente & Foco", "💪 Cuerpo & Salud", "💼 Carrera & Tech"]),
         "estados_formacion": _opciones_de_schema(sch_form, "Estado", "status", ["Sin empezar", "En curso", "En pausa", "Terminado"]),
         "plataformas_formacion": _opciones_de_schema(sch_form, "Plataforma", "select", ["Youtube", "Educación IT", "Kinetic Trainning Hub", "Identidad Argentina", "Oscar Méndez", "Ed team", "Instituto S.T", "CoderHouse", "Digital House", "Santander Open Academy", "Grabaciones de Zoom"]),
         "tematicas_formacion": _opciones_de_schema(sch_form, "Tematica", "multi_select", ["Autoconocimiento", "Análisis funcional", "Gestión del tiempo", "Inglés", "BPMN", "Product ownership", "Cybersecurity", "API", "Management", "Desarrollo web", "Empresa"]),
@@ -2561,6 +2563,9 @@ def _construir_propiedades_habito(datos):
         props["Estado"] = {"select": {"name": datos["estado"]}}
     if datos.get("categoria"):
         props["Categoría"] = {"select": {"name": datos["categoria"]}}
+    if datos.get("etiquetas") is not None:
+        etqs = datos.get("etiquetas") if isinstance(datos.get("etiquetas"), list) else []
+        props["Etiquetas"] = {"multi_select": [{"name": str(e)} for e in etqs if str(e).strip()]}
     if datos.get("frecuencia_meta") is not None:
         props["Frecuencia / Técnica" if False else "Frecuencia / Meta"] = {"rich_text": [{"text": {"content": str(datos["frecuencia_meta"])}}] if datos["frecuencia_meta"] else []}
     if datos.get("racha_progreso") is not None:

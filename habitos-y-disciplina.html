@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" class="h-full">
 <head>
     <meta charset="UTF-8">
@@ -314,6 +314,10 @@
                     </div>
                 </div>
                 <div>
+                    <span class="block text-[12px] font-semibold text-[#8e8e93] mb-1.5">Etiquetas</span>
+                    <div id="hab-etiquetas-box" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div>
                     <div class="flex items-center justify-between gap-2 mb-1.5">
                         <label for="hab-frecuencia" class="block text-[12px] font-semibold text-[#8e8e93]">Frecuencia / Meta</label>
                         <button type="button" onclick="abrirFormacionEnVueloDesdeHabito()" class="text-[11px] font-bold text-[#00aaff] hover:underline flex items-center gap-1">
@@ -470,6 +474,14 @@
             });
 
             const contHab = document.getElementById("list-habitos");
+            try {
+                const congeladoGlobal = localStorage.getItem("asistente_sabry:habitos_congelado_hoy") === hoyIso;
+                const snapHab = obtenerHabitosPendientesHoy(habitos, hoyIso, congeladoGlobal);
+                localStorage.setItem("asistente_sabry:habitos_hoy_snapshot_v1", JSON.stringify({ fecha: hoyIso, ...snapHab }));
+                if (window.SomaticShell && typeof window.SomaticShell.sincronizarEstadoHabitos === "function") {
+                    window.SomaticShell.sincronizarEstadoHabitos();
+                }
+            } catch (_e) {}
             contHab.innerHTML = habitosOrdenados.length === 0
                 ? `<div class="status-row flex items-center justify-center py-4 px-4 text-[#8e8e93] text-[13px]">Sin hábitos registrados aún</div>`
                 : habitosOrdenados.map((h) => {
@@ -481,6 +493,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-bold text-[15px] ${hechoHoy ? "text-[#a1a1aa] line-through decoration-[#83da85]/60" : "text-white"}">${escapeHtml(h.nombre)}</span>
                                 ${h.categoria ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-white/[0.06] text-[#e5e2e1]">${escapeHtml(h.categoria)}</span>` : ""}
+                                ${(Array.isArray(h.etiquetas) ? h.etiquetas : []).map((et) => `<span class="px-2 py-0.5 rounded-full text-[11px] bg-[#38bdf8]/15 text-[#38bdf8]">${escapeHtml(et)}</span>`).join("")}
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#ffb961]/15 text-[#ffb961]">🔥 ${Number(h.racha_progreso) || 0} días</span>
                                 ${hechoHoy ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#83da85]/20 text-[#83da85]">✓ Hecho hoy</span>` : (h.estado ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-[#83da85]/15 text-[#83da85]">${escapeHtml(h.estado)}</span>` : "")}
                                 ${congeladoHoy && !hechoHoy ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38bdf8]/15 text-[#38bdf8]">❄️ Protegido hoy</span>` : ""}
@@ -561,7 +574,8 @@
             document.getElementById("hab-modal-titulo").textContent = modPre && modPre.includes("Formación") ? "Nueva formación" : "Nuevo hábito";
             _poblarSelect("hab-modulo", habitosOpciones.modulos, modPre || habitosOpciones.modulos[0]);
             _poblarSelect("hab-estado", habitosOpciones.estados, modPre && modPre.includes("Formación") ? "Por empezar" : "Activo");
-            _poblarSelect("hab-categoria", habitosOpciones.categorias, habitosOpciones.categorias[0]);
+            _poblarSelect("hab-categoria", habitosOpciones.categorias || CATEGORIAS_HABITOS, (habitosOpciones.categorias || CATEGORIAS_HABITOS)[0]);
+            _poblarEtiquetasHabito([]);
             document.getElementById("hab-fecha").value = hoyLocalISO();
             document.getElementById("hab-btn-eliminar").classList.add("hidden");
             document.getElementById("hab-mensaje").classList.add("hidden");
@@ -577,7 +591,8 @@
             document.getElementById("hab-nombre").value = h.nombre || "";
             _poblarSelect("hab-modulo", habitosOpciones.modulos, h.modulo || habitosOpciones.modulos[0]);
             _poblarSelect("hab-estado", habitosOpciones.estados, h.estado || "Activo");
-            _poblarSelect("hab-categoria", habitosOpciones.categorias, h.categoria || habitosOpciones.categorias[0]);
+            _poblarSelect("hab-categoria", habitosOpciones.categorias || CATEGORIAS_HABITOS, h.categoria || (habitosOpciones.categorias || CATEGORIAS_HABITOS)[0]);
+            _poblarEtiquetasHabito(Array.isArray(h.etiquetas) ? h.etiquetas : []);
             document.getElementById("hab-racha").value = h.racha_progreso !== null && h.racha_progreso !== undefined ? h.racha_progreso : "";
             document.getElementById("hab-fecha").value = h.ultima_fecha || "";
             document.getElementById("hab-frecuencia").value = h.frecuencia_meta || "";
@@ -638,16 +653,32 @@
             }
         }
 
+        function _poblarEtiquetasHabito(seleccionadas = []) {
+            const box = document.getElementById("hab-etiquetas-box");
+            if (!box) return;
+            const ops = (habitosOpciones && Array.isArray(habitosOpciones.etiquetas) && habitosOpciones.etiquetas.length)
+                ? habitosOpciones.etiquetas
+                : (typeof ETIQUETAS_HABITOS !== "undefined" ? ETIQUETAS_HABITOS : []);
+            const setSel = new Set(seleccionadas || []);
+            box.innerHTML = ops.map((op) => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1c1c1f] border border-[#232326] text-[12px] text-[#e5e2e1] cursor-pointer">
+                    <input type="checkbox" name="hab-etiqueta-chk" value="${escapeHtml(op)}" ${setSel.has(op) ? "checked" : ""} class="accent-[#83da85]" />
+                    <span>${escapeHtml(op)}</span>
+                </label>`).join("");
+        }
+
         async function manejarSubmitHabito(event) {
             event.preventDefault();
             const pageId = document.getElementById("hab-page-id").value.trim();
             const existente = pageId ? (habitosRegistros || []).find((x) => x.id === pageId) : null;
+            const etiquetas = [...document.querySelectorAll('input[name="hab-etiqueta-chk"]:checked')].map((el) => el.value);
             const res = construirPayloadHabito({
                 pageId,
                 nombre: document.getElementById("hab-nombre").value,
                 modulo: document.getElementById("hab-modulo").value,
                 estado: document.getElementById("hab-estado").value,
                 categoria: document.getElementById("hab-categoria").value,
+                etiquetas,
                 rachaProgreso: document.getElementById("hab-racha").value,
                 ultimaFecha: document.getElementById("hab-fecha").value,
                 frecuenciaMeta: document.getElementById("hab-frecuencia").value,

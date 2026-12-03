@@ -1081,6 +1081,9 @@
 
         function _guardarFocoStorage(data) {
             try { localStorage.setItem(FOCO_STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+            if (window.SomaticShell && typeof window.SomaticShell.sincronizarEstadoNotion === "function") {
+                window.SomaticShell.sincronizarEstadoNotion();
+            }
         }
 
         function _colorEtiquetaFoco(tag) {
@@ -1781,6 +1784,9 @@
             try {
                 localStorage.setItem(TB_SYNC_BACKUP_KEY, JSON.stringify(_tbSyncBackup.slice(-50)));
             } catch (_e) {}
+            if (window.SomaticShell && typeof window.SomaticShell.sincronizarEstadoNotion === "function") {
+                window.SomaticShell.sincronizarEstadoNotion();
+            }
         }
 
         function _tbFechaOffsetISO(offset) {

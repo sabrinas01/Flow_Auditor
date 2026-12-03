@@ -7,6 +7,7 @@ const {
   redondearSlot15,
   detectarSolapamiento,
   asignarColumnasSolapamiento,
+  evaluarAlertaSinPausaDetallada,
   calcularAlertaSinPausa,
   construirBandejaCards,
   esBloqueVinculado,
@@ -25,7 +26,9 @@ describe('time_blocking_logic', () => {
     expect(DURACION_DEFAULT_MIN).toBe(30);
     expect(BLOQUES_MANUALES_PRESETS.map((p) => p.label)).toEqual([
       '😴 Dormir',
-      '☕ Descanso',
+      '☕ Pausa',
+      '🎮 Ocio',
+      '🌿 Libre',
       '🍽️ Almuerzo',
       '🌙 Cena',
       '⚡ Actividad no planeada',
@@ -62,6 +65,26 @@ describe('time_blocking_logic', () => {
       { id: '2', titulo: 'Tarea B', inicio_min: 615, fin_min: 690, origen: 'Meta' },
     ];
     expect(calcularAlertaSinPausa(conPausa).alerta).toBe(false);
+  });
+
+  test('evaluarAlertaSinPausaDetallada dispara con >=120 min, no reinicia por huecos vacíos y respeta ocio/libre', () => {
+    const conHuecoVacio = [
+      { id: '1', titulo: 'Bloque 1', inicio_min: 540, fin_min: 600, origen: 'Diario' },
+      { id: '2', titulo: 'Bloque 2', inicio_min: 615, fin_min: 675, origen: 'Meta' },
+    ];
+    expect(evaluarAlertaSinPausaDetallada(conHuecoVacio)).toEqual({
+      alerta: true,
+      maxContinuoMin: 120,
+      tramoInicioMin: 540,
+      tramoFinMin: 675,
+    });
+
+    const conOcio = [
+      { id: '1', titulo: 'Bloque 1', inicio_min: 540, fin_min: 600, origen: 'Diario' },
+      { id: 'o', titulo: '🎮 Ocio', inicio_min: 600, fin_min: 630, origen: 'Manual' },
+      { id: '2', titulo: 'Bloque 2', inicio_min: 630, fin_min: 690, origen: 'Meta' },
+    ];
+    expect(evaluarAlertaSinPausaDetallada(conOcio).alerta).toBe(false);
   });
 
   test('construirBandejaCards precoloca eventos con hora, incluye metas y marca En grilla', () => {

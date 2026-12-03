@@ -12,6 +12,17 @@
   const PREFS_KEY = "asistente_sabry:somatic_prefs";
   const FOCUS_KEY = "asistente_sabry:focus_mode";
   const NOTIF_KEY = "asistente_sabry:somatic_notifs_v1";
+  const DISMISS_PAUSA_KEY = "asistente_sabry:somatic_pausa_dismissed_v1";
+  const TB_SNAPSHOT_KEY = "asistente_sabry:tb_hoy_snapshot_v1";
+  const TB_SYNC_BACKUP_KEY = "asistente_sabry:tb_sync_backup_v1";
+  const FOCO_STORAGE_KEY = "asistente_sabry:foco_diario_v1";
+  const EMO_DRAFT_KEY = "asistente_sabry:emo_pausa_drafts_v1";
+  const PAUSA_NOTIF_ID = "n-bio-sin-pausa";
+  const NOTION_SYNC_NOTIF_ID = "n-notion-sync";
+  const HABITOS_SNAPSHOT_KEY = "asistente_sabry:habitos_hoy_snapshot_v1";
+  const HABITOS_NOTIF_ID = "n-hab-pendientes";
+  const GITHUB_OWNER = "sabrinas01";
+  const GITHUB_REPO = "Flow_Auditor";
 
   const MODULOS_NAVEGACION = [
     { titulo: "Inicio", desc: "Centro de control diario y ritmo biológico", href: "inicio.html", icon: "home" },
@@ -42,8 +53,6 @@
 
   const NOTIFS_DEFAULT = [
     { id: "n-bio-1", cat: "Biológicas", titulo: "Recordatorio de hidratación & enraizamiento", detalle: "Tomá un vaso de agua tibia y soltá los hombros 30 segundos.", hora: "Hoy" },
-    { id: "n-notion-1", cat: "Notion Sync", titulo: "Sincronización horaria Notion activa", detalle: "Tus tableros se actualizan cada hora en punto (ART).", hora: "Auto" },
-    { id: "n-hab-1", cat: "Hábitos", titulo: "Pausa consciente sugerida", detalle: "Si sentís carga cognitiva, abrí el Protocolo S.T.O.P. en Gestión emocional.", hora: "Sugerencia" },
   ];
 
   function leerPrefs() {
@@ -69,6 +78,52 @@
 
   function guardarNotifs(lista) {
     try { localStorage.setItem(NOTIF_KEY, JSON.stringify(lista)); } catch (e) {}
+  }
+
+  function _hoyIsoART() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function _minActualART(date = new Date()) {
+    return date.getHours() * 60 + date.getMinutes();
+  }
+
+  function _fmtHora(min) {
+    const m = Math.max(0, Math.min(1440, Math.round(Number(min) || 0)));
+    if (m === 1440) return "00:00";
+    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  }
+
+  function _fmtDuracion(min) {
+    const total = Math.max(0, Math.round(Number(min) || 0));
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    if (h === 0) return `${m}m`;
+    return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  }
+
+  function estaEnBlindajeNocturno(date = new Date(), prefs = leerPrefs()) {
+    if (!prefs || !prefs.blindajeNocturno) return false;
+    const min = _minActualART(date);
+    return min >= 90 && min < 360; // 01:30 a 06:00 AM
+  }
+
+  function _leerDescartePausa() {
+    try {
+      const raw = localStorage.getItem(DISMISS_PAUSA_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function _guardarDescartePausa(data) {
+    try {
+      if (!data) localStorage.removeItem(DISMISS_PAUSA_KEY);
+      else localStorage.setItem(DISMISS_PAUSA_KEY, JSON.stringify(data));
+    } catch (e) {}
   }
 
   function _esc(s) {
@@ -147,8 +202,9 @@
           <span class="material-symbols-outlined text-[15px] text-[#ff5f52]">search</span>
           <span class="hidden sm:inline">Ctrl+K</span>
         </button>
-        <button type="button" onclick="window.SomaticShell.abrirNotificaciones()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#83da85] flex items-center" title="Notificaciones Somáticas (Ctrl + Shift + N)">
+        <button type="button" onclick="window.SomaticShell.abrirNotificaciones()" class="relative p-1.5 rounded-full hover:bg-white/[0.08] text-[#83da85] flex items-center" title="Notificaciones Somáticas (Ctrl + Shift + N)">
           <span class="material-symbols-outlined text-[17px]">notifications_active</span>
+          <span id="ss-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#83da85] text-[#08080a] text-[10px] font-extrabold items-center justify-center">0</span>
         </button>
         <button type="button" onclick="window.SomaticShell.abrirPreferencias()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#ffb961] flex items-center" title="Preferencias Somáticas">
           <span class="material-symbols-outlined text-[17px]">tune</span>
@@ -166,6 +222,24 @@
         <button id="ss-btn-token" type="button" onclick="window.SomaticShell.abrirToken()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#ffb961] flex items-center" title="Token de GitHub para guardar en Notion">
           <span class="material-symbols-outlined text-[17px]">vpn_key</span>
         </button>
+      </div>
+
+      <!-- TOAST FLOTANTE ALERTA SIN PAUSA (MARGEN INFERIOR DERECHO) -->
+      <div id="ss-toast-pausa" class="hidden fixed bottom-16 right-4 z-[55] w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-[#111115]/95 border border-[#83da85]/40 p-4 shadow-2xl backdrop-blur-xl space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold tracking-widest text-[#83da85] uppercase">CERO URGENCIA • BIOLÓGICA</span>
+            <p class="text-[13px] font-extrabold text-white mt-0.5">2h+ continuas sin pausa detectadas</p>
+          </div>
+          <button type="button" onclick="window.SomaticShell._descartarToastPausa()" class="p-1 rounded-full hover:bg-white/10 text-[#8e8e93]" title="Cerrar aviso">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
+        <p id="ss-toast-pausa-desc" class="text-[12px] text-[#a1a1aa] leading-snug"></p>
+        <div class="flex items-center gap-2 pt-0.5">
+          <button type="button" onclick="window.SomaticShell.agregarPausa15Min()" class="flex-1 py-1.5 px-2.5 rounded-xl bg-[#83da85] hover:bg-[#83da85]/90 text-[#08080a] text-[11px] font-extrabold transition-all">Agregar pausa 15m</button>
+          <button type="button" onclick="window.SomaticShell.abrirMiniPausa60s()" class="py-1.5 px-2.5 rounded-xl bg-[#18181d] hover:bg-white/[0.08] border border-white/[0.12] text-white text-[11px] font-bold transition-all">Mini Pausa 60s</button>
+        </div>
       </div>
 
       <!-- COMMAND PALETTE SPOTLIGHT (CTRL + K) -->
@@ -203,6 +277,7 @@
 
           <div id="ss-notif-filtros" class="flex flex-wrap gap-1.5"></div>
           <div id="ss-notif-body" class="flex-1 space-y-2.5"></div>
+          <div id="ss-mini-pausa-panel" class="hidden rounded-2xl p-4 bg-[#18181d] border border-[#83da85]/25 text-center space-y-3"></div>
 
           <div class="pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
             <button type="button" onclick="window.SomaticShell.abrirPreferencias()" class="text-[#ffb961] hover:underline font-semibold">Preferencias somáticas</button>
@@ -302,6 +377,8 @@
   let _notifFiltro = "Todas";
   let _boxTimer = null;
   let _boxSegundos = 60;
+  let _notionSyncErrorMsg = "";
+  let _notionSyncEnCurso = false;
 
   const SomaticShell = {
     cerrarTodo() {
@@ -370,13 +447,436 @@
       this._renderNotifs();
     },
     _descartarNotif(id) {
+      if (id === PAUSA_NOTIF_ID) {
+        const cur = leerNotifs().find((n) => n.id === PAUSA_NOTIF_ID);
+        _guardarDescartePausa({
+          fecha: _hoyIsoART(),
+          blockCount: cur && cur.meta ? Number(cur.meta.blockCount || 0) : 0,
+          firma: cur && cur.meta ? cur.meta.firma : "",
+        });
+        const t = document.getElementById("ss-toast-pausa");
+        if (t) t.classList.add("hidden");
+      }
       const lista = leerNotifs().filter((n) => n.id !== id);
       guardarNotifs(lista);
       this._renderNotifs();
+      this._actualizarBadgeNotifs();
+    },
+    _descartarToastPausa() {
+      const t = document.getElementById("ss-toast-pausa");
+      if (t) t.classList.add("hidden");
+      const cur = leerNotifs().find((n) => n.id === PAUSA_NOTIF_ID);
+      _guardarDescartePausa({
+        fecha: _hoyIsoART(),
+        blockCount: cur && cur.meta ? Number(cur.meta.blockCount || 0) : 0,
+        firma: cur && cur.meta ? cur.meta.firma : "",
+      });
     },
     _limpiarNotifs() {
+      const cur = leerNotifs().find((n) => n.id === PAUSA_NOTIF_ID);
+      if (cur) {
+        _guardarDescartePausa({
+          fecha: _hoyIsoART(),
+          blockCount: cur.meta ? Number(cur.meta.blockCount || 0) : 0,
+          firma: cur.meta ? cur.meta.firma : "",
+        });
+      }
+      const t = document.getElementById("ss-toast-pausa");
+      if (t) t.classList.add("hidden");
       guardarNotifs([]);
       this._renderNotifs();
+      this._actualizarBadgeNotifs();
+    },
+    _actualizarBadgeNotifs() {
+      const badge = document.getElementById("ss-notif-badge");
+      if (!badge) return;
+      const prefs = leerPrefs();
+      const cnt = leerNotifs().filter((n) => !prefs.focoProfundo || n.cat === "Biológicas").length;
+      badge.textContent = String(cnt);
+      badge.classList.toggle("hidden", cnt === 0);
+      badge.classList.toggle("inline-flex", cnt > 0);
+    },
+    sincronizarAlertaSinPausa(info, opts = {}) {
+      const hoy = _hoyIsoART();
+      if (opts.fecha && opts.fecha !== hoy) return;
+
+      const prefs = leerPrefs();
+      const lista = leerNotifs();
+      const sinPausa = lista.filter((n) => n.id !== PAUSA_NOTIF_ID);
+
+      if (!prefs.sobrecargaVFC || !info || !info.alerta) {
+        if (sinPausa.length !== lista.length) {
+          guardarNotifs(sinPausa);
+        }
+        if (!info || !info.alerta) _guardarDescartePausa(null);
+        const toast = document.getElementById("ss-toast-pausa");
+        if (toast) toast.classList.add("hidden");
+        this._actualizarBadgeNotifs();
+        const drawer = document.getElementById("ss-drawer-notifs");
+        if (drawer && !drawer.classList.contains("hidden")) this._renderNotifs();
+        return;
+      }
+
+      const blockCount = Number(info.blockCount || 0);
+      const firma = `${hoy}|${blockCount}|${info.maxContinuoMin}|${info.tramoFinMin}`;
+      const desc = _leerDescartePausa();
+      if (desc && desc.fecha === hoy && blockCount <= Number(desc.blockCount || 0) && desc.firma === firma) {
+        return;
+      }
+      if (desc && (desc.fecha !== hoy || blockCount > Number(desc.blockCount || 0))) {
+        _guardarDescartePausa(null);
+      }
+
+      const tramoTxt = `${_fmtHora(info.tramoInicioMin)} - ${_fmtHora(info.tramoFinMin)}`;
+      const durTxt = _fmtDuracion(info.maxContinuoMin);
+      const notif = {
+        id: PAUSA_NOTIF_ID,
+        cat: "Biológicas",
+        hora: tramoTxt,
+        titulo: `Llevás ${durTxt} continuas sin pausa`,
+        detalle: "Basado en bloques activos de hoy (umbral ≥ 120 min).",
+        meta: {
+          tramoInicioMin: info.tramoInicioMin,
+          tramoFinMin: info.tramoFinMin,
+          maxContinuoMin: info.maxContinuoMin,
+          blockCount,
+          firma,
+        },
+      };
+
+      guardarNotifs([notif, ...sinPausa]);
+      this._actualizarBadgeNotifs();
+
+      const toast = document.getElementById("ss-toast-pausa");
+      const toastDesc = document.getElementById("ss-toast-pausa-desc");
+      if (toastDesc) {
+        toastDesc.textContent = `Tramo ${_fmtHora(info.tramoInicioMin)} a ${_fmtHora(info.tramoFinMin)} · ${durTxt} de trabajo continuo`;
+      }
+      if (toast) {
+        if (estaEnBlindajeNocturno(new Date(), prefs)) {
+          toast.classList.add("hidden");
+        } else {
+          toast.classList.remove("hidden");
+        }
+      }
+
+      const drawer = document.getElementById("ss-drawer-notifs");
+      if (drawer && !drawer.classList.contains("hidden")) this._renderNotifs();
+    },
+    evaluarSnapshotTiempoReal(ahoraDate = new Date()) {
+      try {
+        const raw = localStorage.getItem(TB_SNAPSHOT_KEY);
+        if (!raw) return;
+        const snap = JSON.parse(raw);
+        const hoy = _hoyIsoART();
+        if (!snap || snap.fecha !== hoy || !Array.isArray(snap.blocks)) return;
+        const evalFn = global.evaluarAlertaSinPausaDetallada || (typeof evaluarAlertaSinPausaDetallada === "function" ? evaluarAlertaSinPausaDetallada : null);
+        if (!evalFn) return;
+
+        const ahoraMin = _minActualART(ahoraDate);
+        const enCurso = snap.blocks
+          .filter((b) => Number(b.inicio_min) < ahoraMin)
+          .map((b) => ({ ...b, fin_min: Math.min(Number(b.fin_min), ahoraMin) }))
+          .filter((b) => b.fin_min > Number(b.inicio_min));
+
+        const resReal = evalFn(enCurso);
+        const resPlan = evalFn(snap.blocks);
+        const elegido = resReal.alerta ? resReal : resPlan;
+        this.sincronizarAlertaSinPausa({ ...elegido, blockCount: snap.blocks.length }, { fecha: hoy });
+      } catch (e) {}
+    },
+    agregarPausa15Min() {
+      const notif = leerNotifs().find((n) => n.id === PAUSA_NOTIF_ID);
+      const tramoFinMin = notif && notif.meta && Number.isFinite(Number(notif.meta.tramoFinMin))
+        ? Number(notif.meta.tramoFinMin)
+        : Math.floor(_minActualART() / 15) * 15;
+      const ini = Math.max(0, Math.min(1425, Math.round(tramoFinMin / 15) * 15));
+      const fin = Math.min(1440, ini + 15);
+
+      const toast = document.getElementById("ss-toast-pausa");
+      if (toast) toast.classList.add("hidden");
+
+      if (typeof global.insertarPausa15MinDesdeAlerta === "function") {
+        global.insertarPausa15MinDesdeAlerta(ini);
+        return;
+      }
+
+      const hoy = _hoyIsoART();
+      const nuevo = {
+        id: `tb-loc-${Date.now()}`,
+        titulo: "☕ Pausa",
+        fecha: hoy,
+        inicio_min: ini,
+        fin_min: fin,
+        origen: "Manual",
+        completado: false,
+      };
+      try {
+        const rawTB = JSON.parse(localStorage.getItem("asistente_sabry:time_blocks_v1") || '{"items":[]}');
+        const items = Array.isArray(rawTB.items) ? rawTB.items : [];
+        items.push(nuevo);
+        localStorage.setItem("asistente_sabry:time_blocks_v1", JSON.stringify({ items: items.slice(-150) }));
+
+        const rawSnap = JSON.parse(localStorage.getItem(TB_SNAPSHOT_KEY) || "null");
+        if (rawSnap && rawSnap.fecha === hoy && Array.isArray(rawSnap.blocks)) {
+          rawSnap.blocks.push(nuevo);
+          localStorage.setItem(TB_SNAPSHOT_KEY, JSON.stringify(rawSnap));
+        }
+      } catch (e) {}
+
+      const tk = this._leerToken();
+      if (tk && typeof construirSolicitudNotionWrite === "function") {
+        const { url, options } = construirSolicitudNotionWrite(GITHUB_OWNER, GITHUB_REPO, "crear_time_block", {
+          titulo: "☕ Pausa",
+          fecha: hoy,
+          inicio_min: ini,
+          fin_min: fin,
+          origen: "Manual",
+        }, tk);
+        if (typeof fetch === "function") fetch(url, options).catch(() => {});
+      }
+
+      this.evaluarSnapshotTiempoReal();
+    },
+    obtenerPendientesNotion() {
+      const pendientes = [];
+      try {
+        const rawTB = JSON.parse(localStorage.getItem(TB_SYNC_BACKUP_KEY) || "[]");
+        if (Array.isArray(rawTB)) {
+          rawTB.forEach((it) => {
+            if (it && it.accion && it.payload) {
+              pendientes.push({
+                tipo: "tb",
+                id: it.blockId,
+                label: it.titulo || "Bloque Time Blocking",
+                accion: it.accion,
+                payload: it.payload,
+              });
+            }
+          });
+        }
+      } catch (e) {}
+
+      try {
+        const rawEmo = JSON.parse(localStorage.getItem(EMO_DRAFT_KEY) || "[]");
+        if (Array.isArray(rawEmo)) {
+          rawEmo.forEach((it, idx) => {
+            if (it && it.nombre) {
+              const { creado_en, ...payload } = it;
+              pendientes.push({
+                tipo: "emo",
+                idx,
+                creado_en: creado_en || "",
+                label: it.nombre || "Mini Pausa Somática 60s",
+                accion: "crear_registro_emocional",
+                payload,
+              });
+            }
+          });
+        }
+      } catch (e) {}
+
+      try {
+        const rawFoco = JSON.parse(localStorage.getItem(FOCO_STORAGE_KEY) || "null");
+        if (rawFoco && rawFoco.dirty && rawFoco.intencion) {
+          pendientes.push({
+            tipo: "foco",
+            label: "Foco & Intención Diaria",
+            accion: "guardar_foco_diario",
+            payload: {
+              page_id: rawFoco.page_id || "",
+              fecha: rawFoco.fecha || _hoyIsoART(),
+              intencion: rawFoco.intencion,
+              fase_ciclo: rawFoco.fase_ciclo || "Lútea",
+              dia_ciclo: rawFoco.dia_ciclo || "",
+              disponibilidad: rawFoco.disponibilidad || "Moderada / Estable",
+              modo_focus: Boolean(rawFoco.modoFocus),
+              prioridades: Array.isArray(rawFoco.prioridades) ? rawFoco.prioridades : [],
+            },
+          });
+        }
+      } catch (e) {}
+
+      return pendientes;
+    },
+    sincronizarEstadoNotion() {
+      const pendientes = this.obtenerPendientesNotion();
+      const lista = leerNotifs().filter((n) => n.id !== NOTION_SYNC_NOTIF_ID && n.id !== "n-notion-1");
+
+      if (pendientes.length === 0) {
+        _notionSyncErrorMsg = "";
+        guardarNotifs(lista);
+      } else {
+        const resumen = pendientes.slice(0, 3).map((p) => p.label).join(", ");
+        const extra = pendientes.length > 3 ? ` y ${pendientes.length - 3} más` : "";
+        const notif = {
+          id: NOTION_SYNC_NOTIF_ID,
+          cat: "Notion Sync",
+          hora: `${pendientes.length} pendiente${pendientes.length > 1 ? "s" : ""}`,
+          titulo: `${pendientes.length} cambio${pendientes.length > 1 ? "s" : ""} sin sincronizar con Notion`,
+          detalle: `Pendientes locales: ${resumen}${extra}.`,
+          meta: { count: pendientes.length },
+        };
+        guardarNotifs([notif, ...lista]);
+      }
+
+      this._actualizarBadgeNotifs();
+      const drawer = document.getElementById("ss-drawer-notifs");
+      if (drawer && !drawer.classList.contains("hidden")) this._renderNotifs();
+    },
+    _removerPendienteLocal(item) {
+      if (!item) return;
+      try {
+        if (item.tipo === "tb") {
+          const rawTB = JSON.parse(localStorage.getItem(TB_SYNC_BACKUP_KEY) || "[]");
+          const filtrado = Array.isArray(rawTB) ? rawTB.filter((x) => x.blockId !== item.id) : [];
+          localStorage.setItem(TB_SYNC_BACKUP_KEY, JSON.stringify(filtrado));
+        } else if (item.tipo === "emo") {
+          const rawEmo = JSON.parse(localStorage.getItem(EMO_DRAFT_KEY) || "[]");
+          if (Array.isArray(rawEmo)) {
+            const idx = rawEmo.findIndex((x) => x && x.nombre === item.payload.nombre && (x.creado_en || "") === (item.creado_en || ""));
+            if (idx >= 0) rawEmo.splice(idx, 1);
+            localStorage.setItem(EMO_DRAFT_KEY, JSON.stringify(rawEmo));
+          }
+        } else if (item.tipo === "foco") {
+          const rawFoco = JSON.parse(localStorage.getItem(FOCO_STORAGE_KEY) || "null");
+          if (rawFoco) {
+            rawFoco.dirty = false;
+            localStorage.setItem(FOCO_STORAGE_KEY, JSON.stringify(rawFoco));
+          }
+        }
+      } catch (e) {}
+    },
+    async reintentarPendientesNotion(opts = {}) {
+      if (_notionSyncEnCurso) return;
+      const pendientes = this.obtenerPendientesNotion();
+      if (pendientes.length === 0) {
+        this.sincronizarEstadoNotion();
+        return;
+      }
+
+      const token = this._leerToken();
+      if (!token) {
+        if (!opts.silencioso) this.abrirToken();
+        return;
+      }
+
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        _notionSyncErrorMsg = "Sin conexión a internet. Tus pendientes siguen guardados en local.";
+        this.sincronizarEstadoNotion();
+        return;
+      }
+
+      if (typeof construirSolicitudNotionWrite !== "function" || typeof fetch !== "function") return;
+
+      _notionSyncEnCurso = true;
+      _notionSyncErrorMsg = "";
+      this.sincronizarEstadoNotion();
+
+      try {
+        for (const item of pendientes) {
+          const { url, options } = construirSolicitudNotionWrite(GITHUB_OWNER, GITHUB_REPO, item.accion, item.payload, token);
+          const resp = await fetch(url, options);
+          if (resp.status === 204) {
+            this._removerPendienteLocal(item);
+          } else if (resp.status === 401 || resp.status === 404) {
+            try { localStorage.removeItem("asistente_sabry:github_pat"); } catch (_e) {}
+            this._actualizarIndicadorToken();
+            _notionSyncErrorMsg = `Token inválido o sin permisos (${resp.status}). Volvé a cargarlo.`;
+            if (!opts.silencioso) this.abrirToken();
+            break;
+          } else {
+            _notionSyncErrorMsg = `Error de sincronización (HTTP ${resp.status}). Los cambios siguen en local.`;
+            break;
+          }
+        }
+      } catch (e) {
+        _notionSyncErrorMsg = "Error de red al conectar con GitHub. Tus cambios siguen en local.";
+      } finally {
+        _notionSyncEnCurso = false;
+        this.sincronizarEstadoNotion();
+      }
+    },
+    descartarPendientesNotion() {
+      try {
+        localStorage.removeItem(TB_SYNC_BACKUP_KEY);
+        localStorage.removeItem(EMO_DRAFT_KEY);
+        const rawFoco = JSON.parse(localStorage.getItem(FOCO_STORAGE_KEY) || "null");
+        if (rawFoco && rawFoco.dirty) {
+          rawFoco.dirty = false;
+          localStorage.setItem(FOCO_STORAGE_KEY, JSON.stringify(rawFoco));
+        }
+      } catch (e) {}
+      _notionSyncErrorMsg = "";
+      this.sincronizarEstadoNotion();
+    },
+    sincronizarEstadoHabitos() {
+      const hoy = _hoyIsoART();
+      let pendientes = [];
+      try {
+        const snap = JSON.parse(localStorage.getItem(HABITOS_SNAPSHOT_KEY) || "null");
+        if (snap && snap.fecha === hoy && Array.isArray(snap.pendientes)) {
+          pendientes = snap.pendientes;
+        }
+      } catch (e) {}
+
+      const prefs = leerPrefs();
+      const lista = leerNotifs().filter((n) => n.id !== HABITOS_NOTIF_ID && n.id !== "n-hab-1");
+
+      if (pendientes.length > 0) {
+        const cnt = pendientes.length;
+        const resumen = pendientes.slice(0, 3).map((h) => h.categoria ? `${h.nombre} (${h.categoria})` : h.nombre).join(", ");
+        const extra = cnt > 3 ? ` y ${cnt - 3} más` : "";
+        const notif = {
+          id: HABITOS_NOTIF_ID,
+          cat: "Hábitos",
+          hora: `${cnt} disponible${cnt > 1 ? "s" : ""}`,
+          titulo: prefs.ceroCulpa
+            ? `Tenés ${cnt} hábito${cnt > 1 ? "s" : ""} disponible${cnt > 1 ? "s" : ""} hoy`
+            : `Tenés ${cnt} hábito${cnt > 1 ? "s" : ""} pendiente${cnt > 1 ? "s" : ""} hoy`,
+          detalle: `A tu ritmo: ${resumen}${extra}.`,
+          meta: { count: cnt },
+        };
+        guardarNotifs([...lista, notif]);
+      } else {
+        guardarNotifs(lista);
+      }
+
+      this._actualizarBadgeNotifs();
+      const drawer = document.getElementById("ss-drawer-notifs");
+      if (drawer && !drawer.classList.contains("hidden")) this._renderNotifs();
+    },
+    abrirMiniPausa60s() {
+      this.abrirNotificaciones();
+      const panel = document.getElementById("ss-mini-pausa-panel");
+      if (panel) {
+        panel.classList.remove("hidden");
+        panel.innerHTML = this._htmlBoxBreathing();
+      }
+      this._iniciarBoxBreathing();
+    },
+    _htmlBoxBreathing() {
+      return `
+        <p class="text-[11px] font-bold text-[#83da85] uppercase tracking-wider">Box Breathing · Inhala 4s · Retiene 4s · Exhala 4s</p>
+        <p id="ss-box-timer" class="text-2xl font-extrabold text-white">00:${String(_boxSegundos).padStart(2, "0")}</p>
+        <button type="button" onclick="window.SomaticShell._iniciarBoxBreathing()" class="px-4 py-2 rounded-xl bg-[#83da85]/20 hover:bg-[#83da85]/30 text-[#83da85] text-xs font-bold">Iniciar Mini Pausa 60s</button>
+        <div id="ss-pausa-emo-form" class="hidden pt-3 border-t border-white/[0.08] text-left space-y-2.5">
+          <p class="text-[11px] font-bold text-[#ffb961] uppercase tracking-wider">Guardar en Diario de Registros Emocionales (Notion)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[11px] text-[#a1a1aa]">Calma (1-10)
+              <input id="ss-pausa-calma" type="number" min="1" max="10" value="7" class="mt-1 w-full bg-[#111115] border border-white/[0.1] rounded-lg px-2 py-1.5 text-white text-xs" />
+            </label>
+            <label class="text-[11px] text-[#a1a1aa]">Energía (1-10)
+              <input id="ss-pausa-energia" type="number" min="1" max="10" value="7" class="mt-1 w-full bg-[#111115] border border-white/[0.1] rounded-lg px-2 py-1.5 text-white text-xs" />
+            </label>
+          </div>
+          <input id="ss-pausa-nota" type="text" placeholder="Nota breve opcional (ej. solté hombros y respiré)..." class="w-full bg-[#111115] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-white text-xs" />
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.SomaticShell._guardarRegistroEmocionalPausa()" class="flex-1 py-2 px-3 rounded-xl bg-[#83da85] hover:bg-[#83da85]/90 text-[#08080a] text-xs font-extrabold">Guardar en Notion</button>
+          </div>
+          <p id="ss-pausa-emo-msg" class="text-[11px] hidden"></p>
+        </div>
+      `;
     },
     _renderNotifs() {
       const prefs = leerPrefs();
@@ -390,6 +890,9 @@
 
       const filtradas = _notifFiltro === "Todas" ? todas : todas.filter((n) => n.cat === _notifFiltro);
       const body = document.getElementById("ss-notif-body");
+      const miniPanel = document.getElementById("ss-mini-pausa-panel");
+      if (miniPanel && !_boxTimer) miniPanel.classList.add("hidden");
+
       if (filtradas.length === 0) {
         body.innerHTML = `
           <div class="rounded-2xl p-5 bg-[#18181d] border border-[#83da85]/25 text-center space-y-4">
@@ -397,30 +900,56 @@
             <h4 class="text-base font-extrabold text-white">Tu espacio mental está despejado</h4>
             <p class="text-xs text-[#a1a1aa]">Todo está en calma. Si querés, regalate una Mini Pausa de 60 segundos.</p>
             <div class="p-4 rounded-xl bg-[#111115] border border-white/[0.06] space-y-2.5">
-              <p class="text-[11px] font-bold text-[#83da85] uppercase tracking-wider">Box Breathing · Inhala 4s · Retiene 4s · Exhala 4s</p>
-              <p id="ss-box-timer" class="text-2xl font-extrabold text-white">00:${String(_boxSegundos).padStart(2, "0")}</p>
-              <button type="button" onclick="window.SomaticShell._iniciarBoxBreathing()" class="px-4 py-2 rounded-xl bg-[#83da85]/20 hover:bg-[#83da85]/30 text-[#83da85] text-xs font-bold">Iniciar Mini Pausa 60s</button>
+              ${this._htmlBoxBreathing()}
             </div>
           </div>`;
+        this._actualizarBadgeNotifs();
         return;
       }
-      body.innerHTML = filtradas.map((n) => `
-        <div class="rounded-xl p-3.5 bg-[#18181d] border border-white/[0.06] flex items-start justify-between gap-3">
-          <div class="space-y-1">
-            <span class="text-[10px] font-bold text-[#ffb961] uppercase tracking-wider">${_esc(n.cat)} · ${_esc(n.hora)}</span>
-            <p class="text-[13px] font-bold text-white">${_esc(n.titulo)}</p>
-            <p class="text-[12px] text-[#a1a1aa]">${_esc(n.detalle)}</p>
+      body.innerHTML = filtradas.map((n) => {
+        const esPausa = n.id === PAUSA_NOTIF_ID && n.meta && Number.isFinite(Number(n.meta.tramoFinMin));
+        const esNotionSync = n.id === NOTION_SYNC_NOTIF_ID;
+        const esHabitos = n.id === HABITOS_NOTIF_ID;
+        const iniPausa = esPausa ? Math.max(0, Math.min(1425, Math.round(Number(n.meta.tramoFinMin) / 15) * 15)) : 0;
+        const finPausa = Math.min(1440, iniPausa + 15);
+        return `
+        <div class="rounded-xl p-3.5 bg-[#18181d] border ${esPausa ? "border-[#83da85]/35" : (esNotionSync ? "border-[#ffb961]/35" : "border-white/[0.06]")} space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <span class="text-[10px] font-bold ${esPausa ? "text-[#83da85]" : "text-[#ffb961]"} uppercase tracking-wider">${_esc(n.cat)} · ${_esc(n.hora)}</span>
+              <p class="text-[13px] font-bold text-white">${_esc(n.titulo)}</p>
+              <p class="text-[12px] text-[#a1a1aa]">${_esc(n.detalle)}</p>
+              ${esNotionSync && _notionSyncErrorMsg ? `<p class="text-[11px] text-[#ff5f52] font-medium pt-0.5">${_esc(_notionSyncErrorMsg)}</p>` : ""}
+            </div>
+            <button type="button" onclick="window.SomaticShell._descartarNotif('${_esc(n.id)}')" class="p-1 text-[#8e8e93] hover:text-[#83da85]" title="Resolver">
+              <span class="material-symbols-outlined text-[18px]">check_circle</span>
+            </button>
           </div>
-          <button type="button" onclick="window.SomaticShell._descartarNotif('${_esc(n.id)}')" class="p-1 text-[#8e8e93] hover:text-[#83da85]" title="Resolver">
-            <span class="material-symbols-outlined text-[18px]">check_circle</span>
-          </button>
-        </div>`).join("");
+          ${esPausa ? `
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="window.SomaticShell.agregarPausa15Min()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#83da85]/20 hover:bg-[#83da85]/30 text-[#83da85] text-[11px] font-bold">☕ Agregar pausa 15 min (${_fmtHora(iniPausa)}–${_fmtHora(finPausa)})</button>
+            <button type="button" onclick="window.SomaticShell.abrirMiniPausa60s()" class="py-1.5 px-2.5 rounded-lg bg-[#111115] hover:bg-white/[0.08] border border-white/[0.1] text-white text-[11px] font-bold">🧘 Mini Pausa 60s</button>
+          </div>` : ""}
+          ${esNotionSync ? `
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="window.SomaticShell.reintentarPendientesNotion()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#ffb961]/20 hover:bg-[#ffb961]/30 text-[#ffb961] text-[11px] font-bold" ${_notionSyncEnCurso ? "disabled" : ""}>${_notionSyncEnCurso ? "Enviando..." : "↻ Reintentar envío a Notion"}</button>
+            <button type="button" onclick="window.SomaticShell.descartarPendientesNotion()" class="py-1.5 px-2.5 rounded-lg bg-[#111115] hover:bg-white/[0.08] border border-white/[0.1] text-[#a1a1aa] hover:text-white text-[11px] font-bold">Descartar pendientes</button>
+          </div>` : ""}
+          ${esHabitos ? `
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="habitos-y-disciplina.html" class="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-[#83da85]/20 hover:bg-[#83da85]/30 text-[#83da85] text-[11px] font-bold">🔥 Ir a Hábitos</a>
+          </div>` : ""}
+        </div>`;
+      }).join("");
+      this._actualizarBadgeNotifs();
     },
     _iniciarBoxBreathing() {
       if (_boxTimer) clearInterval(_boxTimer);
       _boxSegundos = 60;
       const el = document.getElementById("ss-box-timer");
       if (el) el.textContent = "01:00";
+      const form = document.getElementById("ss-pausa-emo-form");
+      if (form) form.classList.add("hidden");
       _boxTimer = setInterval(() => {
         _boxSegundos -= 1;
         const t = document.getElementById("ss-box-timer");
@@ -428,10 +957,72 @@
         if (_boxSegundos <= 0) {
           clearInterval(_boxTimer); _boxTimer = null; _boxSegundos = 60;
           t.textContent = "✓ Calma";
+          const f = document.getElementById("ss-pausa-emo-form");
+          if (f) f.classList.remove("hidden");
           return;
         }
         t.textContent = `00:${String(_boxSegundos).padStart(2, "0")}`;
       }, 1000);
+    },
+    async _guardarRegistroEmocionalPausa() {
+      const calmaEl = document.getElementById("ss-pausa-calma");
+      const energiaEl = document.getElementById("ss-pausa-energia");
+      const notaEl = document.getElementById("ss-pausa-nota");
+      const msg = document.getElementById("ss-pausa-emo-msg");
+      const calma = Math.min(10, Math.max(1, Number(calmaEl ? calmaEl.value : 7) || 7));
+      const energia = Math.min(10, Math.max(1, Number(energiaEl ? energiaEl.value : 7) || 7));
+      const nota = (notaEl ? notaEl.value : "").trim();
+      const payload = {
+        nombre: "Mini Pausa Somática 60s",
+        fecha: _hoyIsoART(),
+        barometro: "Calma / Regulación",
+        emocion_id: null,
+        calma,
+        energia,
+        disparador: "2h+ sin pausa en planificador",
+        stop: true,
+        reflexion: nota || "Respiración Box Breathing 60s completada desde Notificaciones Somáticas.",
+      };
+
+      const token = this._leerToken();
+      if (!token || typeof construirSolicitudNotionWrite !== "function") {
+        try {
+          const prev = JSON.parse(localStorage.getItem(EMO_DRAFT_KEY) || "[]");
+          prev.push({ ...payload, creado_en: new Date().toISOString() });
+          localStorage.setItem(EMO_DRAFT_KEY, JSON.stringify(prev.slice(-20)));
+        } catch (e) {}
+        this.sincronizarEstadoNotion();
+        if (msg) {
+          msg.textContent = "Guardado en borrador local. Configurá tu Token de GitHub (llave abajo a la derecha) para enviar a Notion.";
+          msg.className = "text-[11px] text-[#ffb961]";
+        }
+        return;
+      }
+
+      if (msg) {
+        msg.textContent = "Enviando registro a Notion...";
+        msg.className = "text-[11px] text-[#38bdf8]";
+      }
+      try {
+        const { url, options } = construirSolicitudNotionWrite(GITHUB_OWNER, GITHUB_REPO, "crear_registro_emocional", payload, token);
+        const resp = await fetch(url, options);
+        if (resp.status === 204) {
+          if (msg) {
+            msg.textContent = "✓ Registro enviado a tu Diario de Registros Emocionales en Notion.";
+            msg.className = "text-[11px] text-[#83da85]";
+          }
+        } else {
+          if (msg) {
+            msg.textContent = `Error al enviar (${resp.status}). Verificá tu token.`;
+            msg.className = "text-[11px] text-[#ff5f52]";
+          }
+        }
+      } catch (e) {
+        if (msg) {
+          msg.textContent = "Sin conexión — no se pudo enviar a Notion.";
+          msg.className = "text-[11px] text-[#ff5f52]";
+        }
+      }
     },
     abrirPreferencias() {
       _injectShell();
@@ -441,12 +1032,12 @@
       const prefs = leerPrefs();
       const items = [
         ["transicionHormonal", "Transición Hormonal (Ciclo Femenino)", "Aviso suave 48h antes de fase lútea"],
-        ["sobrecargaVFC", "Detector de Sobrecarga Simpática", "Sugiere pausa S.T.O.P. ante carga alta"],
+        ["sobrecargaVFC", "Detector de Sobrecarga Simpática", "Alerta ≥ 2h continuas sin pausa en el planificador"],
         ["hidratacion", "Hidratación & Enraizamiento", "Recordatorios gentiles de agua y pausa"],
         ["tensionCervical", "Tensión Cervical & Postura", "Sugerencia de estiramiento cada 90 min"],
         ["loteCompasivo", "Lote Compasivo (Batching Calmado)", "Agrupa avisos en 09:30 • 14:00 • 19:30"],
         ["ceroCulpa", "Modo Cero Culpa", "Oculta contadores rojos punitivos de atraso"],
-        ["blindajeNocturno", "Blindaje Nocturno (22:00–08:00)", "Silencio total nocturno"],
+        ["blindajeNocturno", "Blindaje Nocturno (01:30–06:00 AM)", "Silencia avisos flotantes durante la madrugada"],
         ["proteccionLutea", "Protección Fase Lútea", "Prioriza máximo 3 focos si energía < 60%"],
       ];
       document.getElementById("ss-prefs-list").innerHTML = items.map(([key, tit, desc]) => `
@@ -462,6 +1053,13 @@
       const p = leerPrefs();
       p[key] = Boolean(val);
       guardarPrefs(p);
+      if (key === "sobrecargaVFC" || key === "blindajeNocturno") {
+        this.evaluarSnapshotTiempoReal();
+      }
+      if (key === "ceroCulpa") {
+        this.sincronizarEstadoHabitos();
+      }
+      this._actualizarBadgeNotifs();
     },
     abrirAtajos() {
       _injectShell();
@@ -538,6 +1136,9 @@
       try { localStorage.setItem("asistente_sabry:github_pat", tk); } catch (_e) {}
       this._actualizarIndicadorToken();
       if (msg) { msg.textContent = "✓ Token guardado en este dispositivo."; msg.className = "text-[12px] text-[#83da85]"; }
+      if (this.obtenerPendientesNotion().length > 0 && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+        this.reintentarPendientesNotion({ silencioso: true });
+      }
       setTimeout(() => this.cerrarTodo(), 800);
     },
     borrarToken() {
@@ -551,9 +1152,20 @@
     document.addEventListener("DOMContentLoaded", () => {
       _injectShell();
       SomaticShell._actualizarIndicadorToken();
+      SomaticShell.sincronizarEstadoNotion();
+      SomaticShell.sincronizarEstadoHabitos();
+      SomaticShell._actualizarBadgeNotifs();
+      SomaticShell.evaluarSnapshotTiempoReal();
+      if (navigator.onLine !== false && SomaticShell._leerToken() && SomaticShell.obtenerPendientesNotion().length > 0) {
+        SomaticShell.reintentarPendientesNotion({ silencioso: true });
+      }
+      setInterval(() => SomaticShell.evaluarSnapshotTiempoReal(), 60000);
       const syncOnline = () => {
         const b = document.getElementById("ss-offline-banner");
         if (b) b.classList.toggle("hidden", navigator.onLine !== false);
+        if (navigator.onLine !== false) {
+          SomaticShell.reintentarPendientesNotion({ silencioso: true });
+        }
       };
       syncOnline();
       window.addEventListener("online", syncOnline);
@@ -578,6 +1190,6 @@
 
   global.SomaticShell = SomaticShell;
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { MODULOS_NAVEGACION, PREFS_DEFAULT, NOTIFS_DEFAULT, SomaticShell };
+    module.exports = { MODULOS_NAVEGACION, PREFS_DEFAULT, NOTIFS_DEFAULT, estaEnBlindajeNocturno, SomaticShell };
   }
 })(typeof window !== "undefined" ? window : globalThis);

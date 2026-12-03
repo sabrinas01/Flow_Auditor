@@ -80,6 +80,7 @@ describe('habitos_logic', () => {
         modulo: '🎓 Formación / Curso',
         estado: 'En curso',
         categoria: '💼 Carrera & Tech',
+        etiquetas: [],
         frecuencia_meta: '10 módulos',
         racha_progreso: 50,
         ultima_fecha: '2026-11-24',

@@ -8,7 +8,11 @@ const ESTADOS_FORMACION = ["Sin empezar", "En curso", "En pausa", "Terminado"];
 const ESTADOS_HABITOS_ALL = ["Activo", ...ESTADOS_FORMACION];
 const CATEGORIAS_HABITOS = [
   "🌅 Mañana",
+  "😴 Siesta",
+  "☀️ Tarde",
   "🌙 Noche",
+];
+const ETIQUETAS_HABITOS = [
   "🧠 Mente & Foco",
   "💪 Cuerpo & Salud",
   "💼 Carrera & Tech",
@@ -51,6 +55,7 @@ function construirPayloadHabito(datos) {
   const modulo = (datos.modulo || "").trim() || MODULOS_HABITOS[0];
   const estado = (datos.estado || "").trim() || (modulo.includes("Hábito") ? "Activo" : "Por empezar");
   const categoria = (datos.categoria || "").trim() || null;
+  const etiquetas = Array.isArray(datos.etiquetas) ? datos.etiquetas.map((x) => String(x || "").trim()).filter(Boolean) : [];
   const frecuencia_meta = (datos.frecuenciaMeta || "").trim() || null;
   const ultima_fecha = (datos.ultimaFecha || "").trim() || null;
   const nota = (datos.nota || "").trim() || null;
@@ -68,6 +73,7 @@ function construirPayloadHabito(datos) {
     modulo,
     estado,
     categoria,
+    etiquetas,
     frecuencia_meta,
     racha_progreso: rpRaw,
     ultima_fecha,
@@ -261,12 +267,37 @@ function construirPayloadFormacion(datos) {
   return { ok: true, payload };
 }
 
+function obtenerHabitosPendientesHoy(habitos, hoyIso, congeladoGlobal = false) {
+  const lista = Array.isArray(habitos) ? habitos : [];
+  const activos = lista.filter((h) => {
+    const mod = (h.modulo || MODULOS_HABITOS[0]).toLowerCase();
+    const est = (h.estado || "Activo").toLowerCase();
+    return !mod.includes("formación") && est === "activo";
+  });
+  const pendientes = activos.filter((h) => {
+    if (congeladoGlobal) return false;
+    if (estaHabitoHechoHoy(h, hoyIso)) return false;
+    if (estaHabitoCongeladoHoy(h, hoyIso)) return false;
+    return true;
+  });
+  return {
+    totalActivos: activos.length,
+    pendientes: pendientes.map((h) => ({
+      id: h.id || "",
+      nombre: h.nombre || "Hábito",
+      categoria: h.categoria || "",
+      etiquetas: Array.isArray(h.etiquetas) ? h.etiquetas : [],
+    })),
+  };
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     MODULOS_HABITOS,
     ESTADOS_FORMACION,
     ESTADOS_HABITOS_ALL,
     CATEGORIAS_HABITOS,
+    ETIQUETAS_HABITOS,
     calcularResumenHabitos,
     construirPayloadHabito,
     construirPayloadFormacion,
@@ -277,5 +308,6 @@ if (typeof module !== "undefined" && module.exports) {
     completarHabitoHoy,
     alternarCongelacionHabitoHoy,
     calcularMatriz52Semanas,
+    obtenerHabitosPendientesHoy,
   };
 }

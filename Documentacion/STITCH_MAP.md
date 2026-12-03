@@ -126,7 +126,8 @@
 | `Modal Atajos de Teclado & Modo Focus` | `v4.62` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-modal-atajos`) |
 | `Centro de Notificaciones Somáticas & Feed de Actividad` | `v4.64` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-drawer-notifs`) |
 | `Centro de Notificaciones Somáticas - Zero Inbox Somático (Todo en Calma)` | `v4.75` | `src/utils/somatic_shell.js` (`_iniciarBoxBreathing`) |
-| `Modal Configuración y Preferencias de Alertas Somáticas` | `v4.75` | `src/utils/somatic_shell.js` (`#ss-modal-prefs`) |
+| `Alerta Somática: 2h+ sin Pausa en Planificador (Toast + Drawer + Registro Emocional Notion)` | `v4.97` | `src/utils/somatic_shell.js` (`#ss-toast-pausa`, `sincronizarAlertaSinPausa`, `_guardarRegistroEmocionalPausa`) + `src/utils/time_blocking_logic.js` (`evaluarAlertaSinPausaDetallada`) + `inicio.html` |
+| `Modal Configuración y Preferencias de Alertas Somáticas` | `v4.75` / `v4.97` | `src/utils/somatic_shell.js` (`#ss-modal-prefs`, Blindaje Nocturno `01:30–06:00 AM`) |
 | `Centro de Exportación de Reportes Clínicos y Financieros` | `v4.62` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-modal-exportar`) |
 | `Modo de Resguardo Offline / Notion Sync Fallback` | `v4.62` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-offline-banner`) |
 | `Modal Guardrail Destructivo Compasivo` & `Retorno Seguro en Modales` | `v4.73`–`v4.83` | Modales de confirmación + Capa 2 en módulos |
