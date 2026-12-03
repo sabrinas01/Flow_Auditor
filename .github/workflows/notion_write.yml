@@ -83,8 +83,20 @@ jobs:
 
           if ! git diff --staged --quiet; then
             git commit -m "auto: actualización en Notion desde AsistenteSabry"
-            git push origin gh-pages --force
-            echo "✅ Notion actualizado y publicado en GitHub Pages."
+            for i in 1 2 3 4; do
+              if git push origin gh-pages --force; then
+                echo "✅ Notion actualizado y publicado en GitHub Pages."
+                exit 0
+              fi
+              echo "⚠️ Conflicto al pushear gh-pages (intento $i/4), reintentando en 3s..."
+              sleep 3
+              git fetch origin gh-pages || true
+              if [ "$TARGET_ENV" = "develop" ]; then
+                git reset --soft origin/gh-pages || true
+                git commit -m "auto: actualización en Notion desde AsistenteSabry" || true
+              fi
+            done
+            exit 1
           else
             echo "⚠️ No se detectaron cambios en los frontends, omitiendo commit de forma segura."
           fi

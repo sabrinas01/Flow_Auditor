@@ -97,8 +97,15 @@ jobs:
           # Comprobamos explícitamente si hay cambios staged reales para evitar commits vacíos
           if ! git diff --staged --quiet; then
             git commit -m "auto: actualización horaria de consistencia de flujos"
-            git push origin gh-pages --force
-            echo "✅ Cambios confirmados y desplegados de forma exitosa en GitHub Pages (rama gh-pages)."
+            for i in 1 2 3 4; do
+              if git push origin gh-pages --force; then
+                echo "✅ Cambios confirmados y desplegados de forma exitosa en GitHub Pages (rama gh-pages)."
+                exit 0
+              fi
+              echo "⚠️ Conflicto al pushear gh-pages (intento $i/4), reintentando en 3s..."
+              sleep 3
+            done
+            exit 1
           else
             echo "⚠️ No se detectaron cambios en los frontends, omitiendo commit de forma segura."
           fi
