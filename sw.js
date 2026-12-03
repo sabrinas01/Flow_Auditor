@@ -2,7 +2,7 @@
 // "app shell" para que el dashboard siga siendo usable (con el último dato
 // sincronizado) si el celular pierde conexión. Ver Documentacion/SRS.md
 // SRS-FR-M3-311 para el detalle de la estrategia de caché.
-const CACHE_NAME = "asistentesabry-shell-v25";
+const CACHE_NAME = "asistentesabry-shell-v26";
 
 const APP_SHELL = [
     "./",
@@ -52,10 +52,10 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    // Documentos HTML: la data de Notion se inyecta en build-time (extract_and_audit.py),
-    // así que siempre se intenta red primero para no mostrar métricas viejas —
-    // el caché solo actúa como respaldo si no hay conexión.
-    if (request.mode === "navigate" || request.destination === "document") {
+    // Documentos HTML y lógica JS (src/utils): network-first para que el HTML
+    // nunca quede desfasado respecto a las funciones de src/utils/*.js.
+    const urlPath = new URL(request.url).pathname;
+    if (request.mode === "navigate" || request.destination === "document" || request.destination === "script" || urlPath.includes("/src/utils/")) {
         event.respondWith(
             fetch(request)
                 .then((response) => {
@@ -63,7 +63,7 @@ self.addEventListener("fetch", (event) => {
                     caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
                     return response;
                 })
-                .catch(() => caches.match(request).then((cached) => cached || caches.match("./inicio.html")))
+                .catch(() => caches.match(request).then((cached) => cached || (request.mode === "navigate" ? caches.match("./inicio.html") : undefined)))
         );
         return;
     }
