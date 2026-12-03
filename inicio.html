@@ -178,9 +178,6 @@
                             </span>
                             <span id="inicio-foco-mode-badge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#38bdf8]/15 text-[#38bdf8] border border-[#38bdf8]/30">Modo Focus Somático</span>
                         </div>
-                        <p id="inicio-foco-intencion" class="text-[16px] sm:text-[18px] font-bold text-white leading-snug">
-                            "Elegir la calma por sobre la prisa. Atender lo crucial sin sobrecargas."
-                        </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 flex-shrink-0 w-full sm:w-auto">
                         <button id="btn-historial-foco" type="button" onclick="abrirModalHistorialFoco()" class="flex-1 sm:flex-initial justify-center px-3.5 py-2.5 rounded-xl bg-[#18181d] hover:bg-[#232326] border border-white/[0.1] text-[#e2beba] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all">
@@ -196,7 +193,7 @@
 
                 <div class="space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-label-caps text-[#8e8e93] uppercase tracking-widest">
-                        <span>Prioridades No Negociables (Hasta 3)</span>
+                        <span>Prioridades del día</span>
                         <span id="inicio-foco-prio-count" class="text-[#ffb961] font-bold whitespace-nowrap">0 de 0 completadas</span>
                     </div>
                     <div id="inicio-foco-prioridades" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
@@ -282,7 +279,6 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <p class="text-[11px] font-label-caps text-[#38bdf8] tracking-widest uppercase">⏱️ Time Blocking Diario · 00:00 – 23:45 (15 min)</p>
-                        <h2 class="text-xl font-headline-md font-extrabold text-white">Planificador horario del día</h2>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="inline-flex items-center rounded-xl bg-[#18181d] border border-white/[0.08] p-1 gap-1">
@@ -485,7 +481,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-[11px] font-label-caps text-[#e2beba] uppercase tracking-widest flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[15px] text-[#83da85]">check_circle</span>
-                        <span>Prioridades No Negociables (Hasta 3)</span>
+                        <span>Prioridades del día</span>
                     </span>
                     <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-white/[0.06] text-[#a1a1aa] font-semibold whitespace-nowrap">Slots opcionales · Limpieza directa</span>
                 </div>
@@ -1096,7 +1092,7 @@
         function renderizarFocoInicio() {
             const data = _leerFocoDiario();
             const intEl = document.getElementById("inicio-foco-intencion");
-            intEl.textContent = data.intencion ? `"${data.intencion}"` : "Definí tu intención para hoy...";
+            if (intEl) intEl.textContent = data.intencion ? `"${data.intencion}"` : "Definí tu intención para hoy...";
 
             const cicloEl = document.getElementById("inicio-foco-ciclo-badge");
             if (cicloEl) cicloEl.textContent = `Fase ${data.fase_ciclo || "Lútea"}${data.dia_ciclo ? ` · Día ${data.dia_ciclo}` : ""}`;
@@ -2447,6 +2443,26 @@
             }
         }
 
+        function insertarPausa15MinDesdeAlerta(inicioMin) {
+            const hoyIso = _tbFechaOffsetISO(0);
+            const ini = redondearSlot15(inicioMin, false);
+            const fin = Math.min(1440, ini + 15);
+            const res = construirPayloadTimeBlock({
+                titulo: "☕ Pausa",
+                fecha: hoyIso,
+                inicio_min: ini,
+                fin_min: fin,
+                origen: "Manual",
+            });
+            if (!res.ok) return;
+            const nuevo = { id: `tb-loc-${Date.now()}`, ...res.payload };
+            _tbBloquesLocales.push(nuevo);
+            _guardarCacheLocalTB(nuevo);
+            renderizarTimeBlocking();
+            _enviarAccionBackgroundTB("crear_time_block", res.payload, `Pausa de 15 min agregada (${formatearHoraMin(ini)}–${formatearHoraMin(fin)})`);
+        }
+        window.insertarPausa15MinDesdeAlerta = insertarPausa15MinDesdeAlerta;
+
         function renderizarTimeBlocking(hacerScrollInicial = false) {
             const hoyIso = _tbFechaOffsetISO(0);
             const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
@@ -2466,14 +2482,31 @@
             if (badge2Min) badge2Min.textContent = `⚡ ${total2Min} resueltas (2 min)`;
             const todosBloques = [...manualesYCards, ...eventosPrecolocados];
 
-            // Aviso >2 hs sin pausa
-            const alertaInfo = calcularAlertaSinPausa(todosBloques);
+            // Aviso >= 2 hs sin pausa
+            const alertaInfo = evaluarAlertaSinPausaDetallada(todosBloques);
             const alertaEl = document.getElementById("tb-alerta-sin-pausa");
             if (alertaEl) {
                 alertaEl.classList.toggle("hidden", !alertaInfo.alerta);
                 if (alertaInfo.alerta) {
                     const hs = (alertaInfo.maxContinuoMin / 60).toFixed(1).replace(".0", "");
-                    document.getElementById("tb-alerta-sin-pausa-txt").textContent = `Llevás ${hs} hs seguidas bloqueadas sin pausa — sumá un respiro o Descanso.`;
+                    document.getElementById("tb-alerta-sin-pausa-txt").textContent = `Llevás ${hs} hs seguidas bloqueadas sin pausa (${formatearHoraMin(alertaInfo.tramoInicioMin)}–${formatearHoraMin(alertaInfo.tramoFinMin)}) — sumá un respiro o Pausa.`;
+                }
+            }
+            if (fechaSel === hoyIso) {
+                try {
+                    localStorage.setItem("asistente_sabry:tb_hoy_snapshot_v1", JSON.stringify({
+                        fecha: hoyIso,
+                        blocks: todosBloques.map((b) => ({
+                            id: b.id,
+                            titulo: b.titulo,
+                            origen: b.origen,
+                            inicio_min: b.inicio_min,
+                            fin_min: b.fin_min,
+                        })),
+                    }));
+                } catch (_e) {}
+                if (window.SomaticShell && typeof window.SomaticShell.evaluarSnapshotTiempoReal === "function") {
+                    window.SomaticShell.evaluarSnapshotTiempoReal();
                 }
             }
 
