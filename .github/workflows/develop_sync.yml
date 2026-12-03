@@ -82,8 +82,18 @@ jobs:
 
           if ! git diff --staged --quiet; then
             git commit -m "auto(dev): deploy ambiente develop"
-            git push origin gh-pages
-            echo "✅ Ambiente develop publicado en /dev/."
+            for i in 1 2 3 4; do
+              if git push origin gh-pages; then
+                echo "✅ Ambiente develop publicado en /dev/."
+                exit 0
+              fi
+              echo "⚠️ Conflicto al pushear gh-pages (intento $i/4), reintentando en 3s..."
+              sleep 3
+              git fetch origin gh-pages || true
+              git reset --soft origin/gh-pages || true
+              git commit -m "auto(dev): deploy ambiente develop" || true
+            done
+            exit 1
           else
             echo "⚠️ Sin cambios en /dev/, omitiendo commit."
           fi
