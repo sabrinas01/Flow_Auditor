@@ -6,7 +6,9 @@ const {
   parsearHoraAMin,
   redondearSlot15,
   detectarSolapamiento,
+  buscarProximoHuecoLibre15,
   asignarColumnasSolapamiento,
+  evaluarAlertaSinPausaDetallada,
   calcularAlertaSinPausa,
   construirBandejaCards,
   esBloqueVinculado,
@@ -25,7 +27,9 @@ describe('time_blocking_logic', () => {
     expect(DURACION_DEFAULT_MIN).toBe(30);
     expect(BLOQUES_MANUALES_PRESETS.map((p) => p.label)).toEqual([
       '😴 Dormir',
-      '☕ Descanso',
+      '☕ Pausa',
+      '🎮 Ocio',
+      '🌿 Libre',
       '🍽️ Almuerzo',
       '🌙 Cena',
       '⚡ Actividad no planeada',
@@ -62,6 +66,45 @@ describe('time_blocking_logic', () => {
       { id: '2', titulo: 'Tarea B', inicio_min: 615, fin_min: 690, origen: 'Meta' },
     ];
     expect(calcularAlertaSinPausa(conPausa).alerta).toBe(false);
+  });
+
+  test('evaluarAlertaSinPausaDetallada dispara con >=120 min, no reinicia por huecos vacíos y respeta ocio/libre', () => {
+    const conHuecoVacio = [
+      { id: '1', titulo: 'Bloque 1', inicio_min: 540, fin_min: 600, origen: 'Diario' },
+      { id: '2', titulo: 'Bloque 2', inicio_min: 615, fin_min: 675, origen: 'Meta' },
+    ];
+    expect(evaluarAlertaSinPausaDetallada(conHuecoVacio)).toEqual({
+      alerta: true,
+      maxContinuoMin: 120,
+      tramoInicioMin: 540,
+      tramoFinMin: 675,
+    });
+
+    const conOcio = [
+      { id: '1', titulo: 'Bloque 1', inicio_min: 540, fin_min: 600, origen: 'Diario' },
+      { id: 'o', titulo: '🎮 Ocio', inicio_min: 600, fin_min: 630, origen: 'Manual' },
+      { id: '2', titulo: 'Bloque 2', inicio_min: 630, fin_min: 690, origen: 'Meta' },
+    ];
+    expect(evaluarAlertaSinPausaDetallada(conOcio).alerta).toBe(false);
+  });
+
+  test('buscarProximoHuecoLibre15 salta bloques ocupados y devuelve el próximo hueco libre o fallback', () => {
+    const bloques = [
+      { id: '1', inicio_min: 660, fin_min: 675 },
+      { id: '2', inicio_min: 675, fin_min: 705 },
+    ];
+    expect(buscarProximoHuecoLibre15(bloques, 660, 15)).toEqual({
+      inicio_min: 705,
+      fin_min: 720,
+      solapado: false,
+    });
+
+    const todoOcupado = [{ id: 'full', inicio_min: 1410, fin_min: 1440 }];
+    expect(buscarProximoHuecoLibre15(todoOcupado, 1410, 15)).toEqual({
+      inicio_min: 1410,
+      fin_min: 1425,
+      solapado: true,
+    });
   });
 
   test('construirBandejaCards precoloca eventos con hora, incluye metas y marca En grilla', () => {

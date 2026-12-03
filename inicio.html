@@ -953,6 +953,27 @@
             const nextEl = document.getElementById("inicio-next-time");
             if (syncEl) syncEl.textContent = _formatearFechaART(d);
             if (nextEl) nextEl.textContent = _formatearFechaART(new Date(d.getTime() + 3600000));
+
+            try {
+                let diasHastaProxima = null;
+                if (proximoInicio && /^\d{4}-\d{2}-\d{2}/.test(String(proximoInicio))) {
+                    const diff = Math.round((Date.parse(String(proximoInicio).slice(0, 10)) - Date.parse(hoyIso)) / 86400000);
+                    if (Number.isFinite(diff)) diasHastaProxima = diff;
+                }
+                const focoLoc = typeof _leerFocoDiario === "function" ? _leerFocoDiario() : null;
+                localStorage.setItem("asistente_sabry:ciclo_snapshot_v1", JSON.stringify({
+                    fecha: hoyIso,
+                    faseActual,
+                    proximaFase: proximaFase || "",
+                    proximoInicioIso: proximoInicio || "",
+                    diasHastaProxima,
+                    energiaPct: perfil.energiaPct,
+                    disponibilidad: focoLoc ? focoLoc.disponibilidad : "",
+                }));
+                if (window.SomaticShell && typeof window.SomaticShell.sincronizarPreferenciasBiologicas === "function") {
+                    window.SomaticShell.sincronizarPreferenciasBiologicas();
+                }
+            } catch (_e) {}
         }
 
         function sincronizarInicio() {
@@ -1081,6 +1102,9 @@
 
         function _guardarFocoStorage(data) {
             try { localStorage.setItem(FOCO_STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+            if (window.SomaticShell && typeof window.SomaticShell.sincronizarEstadoNotion === "function") {
+                window.SomaticShell.sincronizarEstadoNotion();
+            }
         }
 
         function _colorEtiquetaFoco(tag) {
@@ -1781,6 +1805,9 @@
             try {
                 localStorage.setItem(TB_SYNC_BACKUP_KEY, JSON.stringify(_tbSyncBackup.slice(-50)));
             } catch (_e) {}
+            if (window.SomaticShell && typeof window.SomaticShell.sincronizarEstadoNotion === "function") {
+                window.SomaticShell.sincronizarEstadoNotion();
+            }
         }
 
         function _tbFechaOffsetISO(offset) {
@@ -1796,10 +1823,16 @@
             try {
                 const raw = JSON.parse(localStorage.getItem(TB_LOCAL_KEY) || "null");
                 if (raw && Array.isArray(raw.items)) {
-                    const rec = reconciliarBloquesLocales(base, raw.items);
-                    resultado = rec.bloques;
-                    if (rec.itemsRestantes.length !== raw.items.length) {
-                        localStorage.setItem(TB_LOCAL_KEY, JSON.stringify({ items: rec.itemsRestantes.slice(-150) }));
+                    if (typeof reconciliarBloquesLocales === "function") {
+                        const rec = reconciliarBloquesLocales(base, raw.items);
+                        resultado = rec.bloques;
+                        if (rec.itemsRestantes.length !== raw.items.length) {
+                            localStorage.setItem(TB_LOCAL_KEY, JSON.stringify({ items: rec.itemsRestantes.slice(-150) }));
+                        }
+                    } else {
+                        const porId = new Map(base.map((b) => [b.id, b]));
+                        raw.items.forEach((it) => { if (it._eliminado) porId.delete(it.id); else porId.set(it.id, it); });
+                        resultado = [...porId.values()];
                     }
                 }
             } catch (_e) {}
@@ -2445,8 +2478,10 @@
 
         function insertarPausa15MinDesdeAlerta(inicioMin) {
             const hoyIso = _tbFechaOffsetISO(0);
-            const ini = redondearSlot15(inicioMin, false);
-            const fin = Math.min(1440, ini + 15);
+            const bloquesDia = _obtenerBloquesCombinadosDia(hoyIso, hoyIso);
+            const slot = buscarProximoHuecoLibre15(bloquesDia, inicioMin, 15);
+            const ini = slot.inicio_min;
+            const fin = slot.fin_min;
             const res = construirPayloadTimeBlock({
                 titulo: "☕ Pausa",
                 fecha: hoyIso,
@@ -2459,7 +2494,13 @@
             _tbBloquesLocales.push(nuevo);
             _guardarCacheLocalTB(nuevo);
             renderizarTimeBlocking();
-            _enviarAccionBackgroundTB("crear_time_block", res.payload, `Pausa de 15 min agregada (${formatearHoraMin(ini)}–${formatearHoraMin(fin)})`);
+            const txtConfirm = `☕ Pausa guardada de ${formatearHoraMin(ini)} a ${formatearHoraMin(fin)}`;
+            if (window.SomaticShell && typeof window.SomaticShell._mostrarConfirmPausa === "function") {
+                window.SomaticShell._mostrarConfirmPausa(txtConfirm);
+            } else if (typeof mostrarToast === "function") {
+                mostrarToast(txtConfirm, "success");
+            }
+            _enviarAccionBackgroundTB("crear_time_block", res.payload, txtConfirm);
         }
         window.insertarPausa15MinDesdeAlerta = insertarPausa15MinDesdeAlerta;
 

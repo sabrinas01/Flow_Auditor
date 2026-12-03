@@ -2437,35 +2437,34 @@ def actualizar_desarrollo_personal(datos):
 
 
 def guardar_cita_libro_ocio(datos):
-    if not DB_LIBROS:
-        print("❌ [CITA LIBRO OCR]: NOTION_DB_LIBROS no configurada.")
+    if not DB_FRASES:
+        print("❌ [CITA LIBRO OCR]: NOTION_DB_FRASES no configurada.")
         sys.exit(1)
-    titulo = (datos.get("titulo") or "").strip() or "Cita escaneada"
+    titulo = (datos.get("titulo") or "").strip()
     texto = (datos.get("texto") or "").strip()
     if not texto:
         print("❌ [CITA LIBRO OCR]: falta texto.")
         sys.exit(1)
-    props = {
-        "Title": {"title": [{"text": {"content": titulo}}]},
-        "Estado": {"status": {"name": "Leyendo"}},
-    }
+
     autor = (datos.get("autor") or "").strip()
-    if autor:
-        props["Autor"] = {"rich_text": [{"text": {"content": autor}}]}
-    body = {
-        "parent": {"database_id": DB_LIBROS},
-        "icon": {"type": "emoji", "emoji": "📖"},
-        "properties": props,
-        "children": [
-            {
-                "object": "block",
-                "type": "quote",
-                "quote": {"rich_text": [{"type": "text", "text": {"content": texto[:1900]}}]},
-            }
-        ],
-    }
-    res = _ejecutar_request_notion("POST", "https://api.notion.com/v1/pages", body, "CITA LIBRO OCR")
-    print(f"✅ [CITA LIBRO OCR]: '{titulo}' guardado ({res.get('id', '?')}).")
+    titulo_real = titulo if titulo and titulo != "Cita escaneada" else ""
+    if autor and titulo_real:
+        autor_frase = f"{autor} — {titulo_real}"
+    else:
+        autor_frase = autor or titulo_real
+
+    crear_frase_relacion({"frase": texto, "autor": autor_frase})
+
+    if datos.get("agregar_pendiente") and DB_LIBROS and titulo_real:
+        existentes, _ = _consultar_bd_salud(DB_LIBROS, "LIBROS OCR", page_size=100, paginar=True)
+        ya_existe = any(
+            "".join(t.get("plain_text", "") for t in ((lp.get("properties", {}).get("Title") or {}).get("title", []))).strip().lower() == titulo_real.lower()
+            for lp in (existentes or [])
+        )
+        if ya_existe:
+            print(f"ℹ️ [LIBRO OCIO OCR]: '{titulo_real}' ya existe en Ocio, no se duplica.")
+        else:
+            crear_libro_ocio({"titulo": titulo_real, "autor": autor, "estado": "No empezado"})
 
 
 def sincronizar_habitos_disciplina(timestamps, app_version):
@@ -2488,6 +2487,7 @@ def sincronizar_habitos_disciplina(timestamps, app_version):
             "modulo": ((pr.get("Módulo") or {}).get("select") or {}).get("name"),
             "estado": ((pr.get("Estado") or {}).get("select") or {}).get("name"),
             "categoria": ((pr.get("Categoría") or {}).get("select") or {}).get("name"),
+            "etiquetas": [o.get("name") for o in (pr.get("Etiquetas") or {}).get("multi_select", []) if o.get("name")],
             "frecuencia_meta": "".join(t.get("plain_text", "") for t in (pr.get("Frecuencia / Meta") or {}).get("rich_text", [])),
             "racha_progreso": (pr.get("Racha / Progreso") or {}).get("number"),
             "ultima_fecha": ((pr.get("Última fecha") or {}).get("date") or {}).get("start"),
@@ -2515,7 +2515,8 @@ def sincronizar_habitos_disciplina(timestamps, app_version):
     opciones = {
         "modulos": _opciones_de_schema(sch, "Módulo", "select", ["🔥 Hábito", "🎓 Formación / Curso"]),
         "estados": _opciones_de_schema(sch, "Estado", "select", ["Activo", "Por empezar", "En progreso", "En pausa", "Completado"]),
-        "categorias": _opciones_de_schema(sch, "Categoría", "select", ["🌅 Mañana", "🌙 Noche", "🧠 Mente & Foco", "💪 Cuerpo & Salud", "💼 Carrera & Tech"]),
+        "categorias": _opciones_de_schema(sch, "Categoría", "select", ["🌅 Mañana", "😴 Siesta", "☀️ Tarde", "🌙 Noche"]),
+        "etiquetas": _opciones_de_schema(sch, "Etiquetas", "multi_select", ["🧠 Mente & Foco", "💪 Cuerpo & Salud", "💼 Carrera & Tech"]),
         "estados_formacion": _opciones_de_schema(sch_form, "Estado", "status", ["Sin empezar", "En curso", "En pausa", "Terminado"]),
         "plataformas_formacion": _opciones_de_schema(sch_form, "Plataforma", "select", ["Youtube", "Educación IT", "Kinetic Trainning Hub", "Identidad Argentina", "Oscar Méndez", "Ed team", "Instituto S.T", "CoderHouse", "Digital House", "Santander Open Academy", "Grabaciones de Zoom"]),
         "tematicas_formacion": _opciones_de_schema(sch_form, "Tematica", "multi_select", ["Autoconocimiento", "Análisis funcional", "Gestión del tiempo", "Inglés", "BPMN", "Product ownership", "Cybersecurity", "API", "Management", "Desarrollo web", "Empresa"]),
@@ -2562,6 +2563,9 @@ def _construir_propiedades_habito(datos):
         props["Estado"] = {"select": {"name": datos["estado"]}}
     if datos.get("categoria"):
         props["Categoría"] = {"select": {"name": datos["categoria"]}}
+    if datos.get("etiquetas") is not None:
+        etqs = datos.get("etiquetas") if isinstance(datos.get("etiquetas"), list) else []
+        props["Etiquetas"] = {"multi_select": [{"name": str(e)} for e in etqs if str(e).strip()]}
     if datos.get("frecuencia_meta") is not None:
         props["Frecuencia / Técnica" if False else "Frecuencia / Meta"] = {"rich_text": [{"text": {"content": str(datos["frecuencia_meta"])}}] if datos["frecuencia_meta"] else []}
     if datos.get("racha_progreso") is not None:

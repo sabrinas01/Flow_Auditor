@@ -28,6 +28,7 @@ function construirSolicitudOcrNotion(tipo, texto, extras = {}) {
         titulo,
         autor: (extras.autor || "").trim() || null,
         texto: limpio,
+        agregar_pendiente: Boolean(extras.agregarPendiente),
       },
     };
   }
@@ -174,6 +175,10 @@ async function abrirEscanerOCR() {
         <div id="ocr-extras-libro" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input id="ocr-libro-titulo" type="text" placeholder="Título del libro *" class="w-full bg-[#1c1c1f] border border-[#232326] rounded-lg px-3 py-2 text-white text-[13px]" />
           <input id="ocr-libro-autor" type="text" placeholder="Autor (opcional)" class="w-full bg-[#1c1c1f] border border-[#232326] rounded-lg px-3 py-2 text-white text-[13px]" />
+          <label class="sm:col-span-2 flex items-center gap-2 text-[12px] text-[#e5e2e1] cursor-pointer pt-0.5">
+            <input id="ocr-libro-pendiente" type="checkbox" class="rounded border-white/20 bg-[#131313] text-[#00aaff]" />
+            <span>Agregar libro a pendientes en Ocio</span>
+          </label>
         </div>
         <div id="ocr-extras-afirmacion" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input id="ocr-afir-cat" type="text" placeholder="Categoría (ej. 🛡️ Autorrespeto)" class="w-full bg-[#1c1c1f] border border-[#232326] rounded-lg px-3 py-2 text-white text-[13px]" />
@@ -307,6 +312,7 @@ async function abrirEscanerOCR() {
       const sol = construirSolicitudOcrNotion(tipoSeleccionado, document.getElementById("ocr-texto").value, {
         autor: tipoSeleccionado === "libro" ? document.getElementById("ocr-libro-autor").value : document.getElementById("ocr-frase-autor").value,
         titulo: document.getElementById("ocr-libro-titulo").value,
+        agregarPendiente: Boolean(document.getElementById("ocr-libro-pendiente")?.checked),
         categoria: document.getElementById("ocr-afir-cat").value,
         contexto: document.getElementById("ocr-afir-ctx").value,
       });
