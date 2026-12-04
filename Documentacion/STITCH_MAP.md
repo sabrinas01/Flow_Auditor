@@ -134,3 +134,25 @@
 | `manifest.json`, `Recursos web.md`, Favicon & Apple Touch Icon | `v4.16` | `manifest.json`, `sw.js`, `grafica/` |
 | Documentos de referencia (`Auditoría UX`, `Guía UX Mensajes de Error`) | `v4.46` | Base de referencia en Stitch / `Documentacion/DESIGN.md` |
 | Variantes mobile de las 11 pantallas operativas | `v4.97` | CSS responsive compartido en `src/styles/input.css` / `styles.css`, drawer lateral, bottom sheets y scroll táctil |
+
+---
+
+## 12. Exportación revisada de pantallas Stitch
+
+Revisión visual realizada el `2026-12-04`. La carpeta [`stitch_export/`](../stitch_export/) contiene las capturas y los HTML exportados; al compararlos con el código vigente se conserva esta trazabilidad.
+
+| # | Artefacto revisado | Observación visual | Implementación vigente |
+|---|---|---|---|
+| 1 | [`Bienvenida-Sabri.png`](../stitch_export/screenshots/Bienvenida-Sabri.png) / [`Bienvenida-Sabri.html`](../stitch_export/html/Bienvenida-Sabri.html) | Estado vacío de bienvenida, fondo oscuro y acceso principal destacado. Usa la marca anterior `Bitácora IT` en metadatos/artefactos exportados. | [`inicio.html`](../inicio.html): conserva el estado de bienvenida con “Bienvenida Sabry”, navegación lateral y widgets operativos vigentes. |
+| 2 | [`Dashboard-Refinado.png`](../stitch_export/screenshots/Dashboard-Refinado.png) / [`Dashboard-Refinado.html`](../stitch_export/html/Dashboard-Refinado.html) | Dashboard principal con tarjetas de bitácoras, tareas planificadas, métricas de consistencia y advertencia somática. Exportación heredada con nomenclatura `Bitácora IT`. | [`inicio.html`](../inicio.html): reemplaza el dashboard estático por widgets vivos de foco, time blocking, métricas y alertas; [`src/utils/time_blocking_logic.js`](../src/utils/time_blocking_logic.js) aporta la lógica. |
+| 3 | [`Agenda-Personal.png`](../stitch_export/screenshots/Agenda-Personal.png) / [`Agenda-Personal.html`](../stitch_export/html/Agenda-Personal.html) | Agenda con eventos, mañana y sección de recordatorios. | [`agenda-personal.html`](../agenda-personal.html): incluye la grilla operativa, creación/edición de eventos y modal de detalle seleccionado vigente. |
+| 4 | [`Tareas-Planificadas.png`](../stitch_export/screenshots/Tareas-Planificadas.png) / [`Tareas-Planificadas.html`](../stitch_export/html/Tareas-Planificadas.html) | Vista de tarjetas de progreso y tareas planificadas sin menú lateral desplegado. | [`inicio.html`](../inicio.html): sección `#widget-time-blocking` con vista Hoy/Mañana, métricas móviles y alternancia entre lista y grilla completa. |
+| 5 | [`Tareas-Planificadas-Menu-Desplegado.png`](../stitch_export/screenshots/Tareas-Planificadas-Menu-Desplegado.png) / [`Tareas-Planificadas-Menu-Desplegado.html`](../stitch_export/html/Tareas-Planificadas-Menu-Desplegado.html) | Estado de tareas planificadas con menú lateral activo y opción “Tareas planificadas” resaltada. | [`inicio.html`](../inicio.html) + shell transversal vigente: navegación lateral compartida y estado activo según módulo. |
+| 6 | [`Menu-Navegacion.png`](../stitch_export/screenshots/Menu-Navegacion.png) / [`Menu-Navegacion.html`](../stitch_export/html/Menu-Navegacion.html) | Navegación lateral contra dashboard vacío: logo, usuario y enlaces principales. | [`src/utils/somatic_shell.js`](../src/utils/somatic_shell.js): mantiene el shell compartido, navegación de módulos y acción de menú responsiva. |
+| 7 | [`Menu-Desplegado.png`](../stitch_export/screenshots/Menu-Desplegado.png) / [`Menu-Desplegado.html`](../stitch_export/html/Menu-Desplegado.html) | Estado desplegado sobre bienvenida, con dashboard personal, agenda personal y botón de configuración. | [`inicio.html`](../inicio.html) + [`src/utils/somatic_shell.js`](../src/utils/somatic_shell.js): navegación vigente y preferencias somáticas centralizadas. |
+
+### Regla de vigencia
+
+- Las exportaciones anteriores al cambio de marca o sin correspondencia funcional se consideran **referencias visuales**, no copias exactas obligatorias.
+- El código vigente, los IDs de componentes y [`Documentacion/DESIGN.md`](DESIGN.md) mandan sobre variaciones menores de Stitch.
+- Ante una discrepancia funcional o de alcance, verificar el código antes de reemplazar lo documentado en este mapa.
