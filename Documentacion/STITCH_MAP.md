@@ -12,7 +12,7 @@
 | `Modal Edición de Foco Diario - Inicio` | `v4.86` | `inicio.html` (`#widget-foco-inicio`, `#modal-foco-diario`) |
 | `Definir Foco & Intención Diaria (v4.87 - ABM & Notion)` | `v4.87` | `inicio.html` + `extract_and_audit.py` (`guardar_foco_diario`) |
 | `Historial de Focos por Fase del Ciclo (v4.87)` | `v4.87` | `inicio.html` (`#modal-historial-foco`, `inicioFocoHistorial`) |
-| `Time Blocking Diario en Inicio (v4.96)` & `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` | `v4.96` | `inicio.html` (`#widget-time-blocking`) + `src/utils/time_blocking_logic.js` |
+| `Time Blocking Diario en Inicio (v4.96)` & `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` | `v4.96` / `v4.98` | `inicio.html` (`#widget-time-blocking`, navegación Hoy/Mañana, lista móvil con métricas y asignación horaria de pendientes; grilla completa alternable) + `src/utils/time_blocking_logic.js` |
 
 ---
 

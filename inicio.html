@@ -278,7 +278,8 @@
             <section id="widget-time-blocking" class="glass-card rounded-2xl p-5 sm:p-7 border-l-4 border-l-[#38bdf8] space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <p class="text-[11px] font-label-caps text-[#38bdf8] tracking-widest uppercase">⏱️ Time Blocking Diario · 00:00 – 23:45 (15 min)</p>
+                        <p class="text-[11px] font-label-caps text-[#38bdf8] tracking-widest uppercase">PLANIFICACIÓN SOMÁTICA · BLOQUES DE TIEMPO</p>
+                        <h2 class="mt-1 text-xl sm:text-2xl font-headline-md font-extrabold text-white">Time Blocking Diario</h2>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="inline-flex items-center rounded-xl bg-[#18181d] border border-white/[0.08] p-1 gap-1">
@@ -289,6 +290,19 @@
                             <span class="material-symbols-outlined text-[16px] text-[#ffb961]">add</span>
                             <span>Bloque manual</span>
                         </button>
+                    </div>
+                </div>
+
+                <div id="tb-mobile-summary" class="hidden grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-[#18181d] border border-white/[0.08] p-3.5 relative overflow-hidden">
+                        <span class="absolute left-0 top-2 bottom-2 w-1 bg-[#ffb961] rounded-r-full"></span>
+                        <p class="pl-2 text-[10px] font-bold tracking-wider uppercase text-[#8e8e93]">Foco continuo</p>
+                        <p id="tb-mobile-focus-duration" class="pl-2 mt-0.5 text-lg font-extrabold text-[#ffb961]">0 min</p>
+                    </div>
+                    <div class="rounded-xl bg-[#18181d] border border-white/[0.08] p-3.5 relative overflow-hidden">
+                        <span class="absolute left-0 top-2 bottom-2 w-1 bg-[#83da85] rounded-r-full"></span>
+                        <p class="pl-2 text-[10px] font-bold tracking-wider uppercase text-[#8e8e93]">Bloques del día</p>
+                        <p id="tb-mobile-block-count" class="pl-2 mt-0.5 text-lg font-extrabold text-white">0 / 0</p>
                     </div>
                 </div>
 
@@ -327,7 +341,10 @@
                     <div class="lg:col-span-8 rounded-2xl bg-[#111115] border border-white/[0.08] overflow-hidden flex flex-col">
                         <div class="px-4 py-2.5 bg-[#18181d] border-b border-white/[0.06] flex items-center justify-between text-xs">
                             <span id="tb-fecha-label" class="font-bold text-white">Hoy</span>
-                            <span class="text-[11px] text-[#8e8e93]">Tocá un espacio libre para crear bloque manual · Arrastrá bordes para ajustar duración</span>
+                            <div class="flex items-center gap-2">
+                                <span class="hidden sm:inline text-[11px] text-[#8e8e93]">Tocá un espacio libre para crear bloque manual · Arrastrá bordes para ajustar duración</span>
+                                <button id="tb-mobile-grid-toggle" type="button" onclick="toggleVistaGrillaTB()" aria-expanded="false" aria-controls="tb-grid-scroll" class="hidden px-2.5 py-1.5 rounded-lg bg-[#232326] text-[#38bdf8] font-bold">Ver grilla horaria</button>
+                            </div>
                         </div>
                         <div id="tb-grid-scroll" class="h-[560px] overflow-y-auto relative select-none">
                             <div id="tb-timeline" class="relative" style="height: 2112px;">
@@ -339,6 +356,7 @@
                                 <div id="tb-blocks-layer" class="absolute top-0 bottom-0 left-16 right-2 pointer-events-none z-10"></div>
                             </div>
                         </div>
+                        <div id="tb-mobile-list" class="hidden p-3 space-y-3" aria-label="Bloques de tiempo del día"></div>
                     </div>
                 </div>
             </section>
@@ -780,7 +798,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-label-caps text-[#ffb961] tracking-widest uppercase">⏱️ Time Blocking</p>
-                    <h3 class="text-[18px] font-bold text-white">Nuevo bloque manual</h3>
+                    <h3 id="tb-manual-heading" class="text-[18px] font-bold text-white">Nuevo bloque manual</h3>
                 </div>
                 <button type="button" onclick="cerrarModalTBManual()" class="p-1.5 rounded-lg hover:bg-white/10 text-[#8e8e93] hover:text-white">
                     <span class="material-symbols-outlined text-[20px]">close</span>
@@ -792,9 +810,10 @@
             </div>
             <form onsubmit="return guardarBloqueManualTB(event)" class="space-y-3">
                 <div>
-                    <label for="tb-manual-titulo" class="block text-xs font-semibold text-[#8e8e93] mb-1">Actividad *</label>
+                    <label id="tb-manual-title-label" for="tb-manual-titulo" class="block text-xs font-semibold text-[#8e8e93] mb-1">Actividad *</label>
                     <input id="tb-manual-titulo" type="text" required maxlength="140" placeholder="Ej. Descanso, Almuerzo, Actividad no planeada..." class="w-full bg-[#18181d] border border-white/[0.1] rounded-lg px-3 py-2.5 text-[13px] text-white" />
                 </div>
+                <p id="tb-manual-error" class="hidden text-[12px] text-[#ffb4aa]" role="alert"></p>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="tb-manual-inicio" class="block text-xs font-semibold text-[#8e8e93] mb-1">Inicio</label>
@@ -807,7 +826,7 @@
                 </div>
                 <div class="flex gap-2 pt-2">
                     <button type="button" onclick="cerrarModalTBManual()" class="flex-1 py-2.5 rounded-xl bg-[#1c1c1f] text-white text-xs font-semibold">Cancelar</button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#ffb961] text-[#2b1700] text-xs font-extrabold">Agregar bloque</button>
+                    <button id="tb-manual-submit" type="submit" class="flex-1 py-2.5 rounded-xl bg-[#ffb961] text-[#2b1700] text-xs font-extrabold">Agregar bloque</button>
                 </div>
             </form>
         </div>
@@ -1791,6 +1810,7 @@
         let _tbTimerActivo = null;
         let _tbTimerInterval = null;
         let _tbCardsUltimas = [];
+        let _tbModalCardUid = "";
 
         function _cargarSyncBackupTB() {
             try {
@@ -1905,6 +1925,15 @@
             renderizarTimeBlocking();
         }
 
+        function toggleVistaGrillaTB() {
+            const widget = document.getElementById("widget-time-blocking");
+            const boton = document.getElementById("tb-mobile-grid-toggle");
+            if (!widget || !boton) return;
+            const mostrarGrilla = widget.classList.toggle("tb-show-grid");
+            boton.setAttribute("aria-expanded", String(mostrarGrilla));
+            boton.textContent = mostrarGrilla ? "Volver a bloques" : "Ver grilla horaria";
+        }
+
         function _colorOrigenTB(origen) {
             if (origen === "Diario") return { bg: "bg-[#38bdf8]/15 border-[#38bdf8]/50", pill: "bg-[#38bdf8]/20 text-[#38bdf8]" };
             if (origen === "Varios") return { bg: "bg-[#a855f7]/15 border-[#a855f7]/50", pill: "bg-[#a855f7]/20 text-[#c084fc]" };
@@ -1935,11 +1964,11 @@
             else renderizarTimeBlocking();
         }
 
-        function _colocarCardEnSlot(card, inicioMin) {
+        function _colocarCardEnSlot(card, inicioMin, duracionMin = DURACION_DEFAULT_MIN) {
             const hoyIso = _tbFechaOffsetISO(0);
             const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
             const ini = redondearSlot15(inicioMin, false);
-            const fin = Math.min(1440, ini + DURACION_DEFAULT_MIN);
+            const fin = Math.min(1440, ini + Math.max(15, Number(duracionMin) || DURACION_DEFAULT_MIN));
             const bloquesDia = _obtenerBloquesCombinadosDia(fechaSel, hoyIso);
 
             _confirmarOEjecutarConSolapamiento(bloquesDia, { inicio_min: ini, fin_min: fin }, "", () => {
@@ -2199,17 +2228,38 @@
             sFin.value = String(finSel);
         }
 
-        function abrirModalBloqueManual(inicioMin) {
+        function abrirModalBloqueManual(inicioMin, cardUid = "") {
             const ini = redondearSlot15(inicioMin, false);
             const fin = Math.min(1440, ini + 30);
-            document.getElementById("tb-manual-titulo").value = "";
+            const card = cardUid ? _tbCardsUltimas.find((c) => c.uid === cardUid) : null;
+            if (cardUid && !card) {
+                if (typeof mostrarToast === "function") mostrarToast("Esta tarea ya no está disponible en la bandeja.", "warning");
+                return;
+            }
+            _tbModalCardUid = card ? card.uid : "";
+            const titulo = document.getElementById("tb-manual-titulo");
+            titulo.value = card ? card.titulo : "";
+            titulo.readOnly = Boolean(card);
+            titulo.placeholder = card ? "" : "Ej. Descanso, Almuerzo, Actividad no planeada...";
+            document.getElementById("tb-manual-heading").textContent = card ? "Asignar pendiente a horario" : "Nuevo bloque manual";
+            document.getElementById("tb-manual-title-label").textContent = card ? "Tarea" : "Actividad *";
+            document.getElementById("tb-manual-submit").textContent = card ? "Asignar horario" : "Agregar bloque";
+            document.getElementById("tb-manual-error").classList.add("hidden");
+            document.getElementById("tb-manual-presets").classList.toggle("hidden", Boolean(card));
             _poblarSelectHorasManualTB(ini, fin);
             document.getElementById("tb-manual-presets").innerHTML = BLOQUES_MANUALES_PRESETS.map((p) =>
                 `<button type="button" onclick="aplicarPresetManualTB('${escapeHtml(p.label)}', ${p.duracion})" class="px-2.5 py-1.5 rounded-lg bg-[#18181d] hover:bg-[#232326] border border-white/[0.1] text-xs font-semibold text-white transition-all">${escapeHtml(p.label)}</button>`
             ).join("");
             const m = document.getElementById("modal-tb-manual");
             m.classList.remove("hidden"); m.classList.add("flex");
-            setTimeout(() => document.getElementById("tb-manual-titulo").focus(), 40);
+            if (!card) setTimeout(() => titulo.focus(), 40);
+        }
+
+        function abrirModalAsignarCardTB(uid) {
+            const inicioDefault = _tbOffsetDias === 0
+                ? redondearSlot15(new Date().getHours() * 60 + new Date().getMinutes(), false)
+                : 9 * 60;
+            abrirModalBloqueManual(inicioDefault, uid);
         }
 
         function aplicarPresetManualTB(label, duracion) {
@@ -2222,6 +2272,14 @@
         function cerrarModalTBManual() {
             const m = document.getElementById("modal-tb-manual");
             m.classList.add("hidden"); m.classList.remove("flex");
+            _tbModalCardUid = "";
+            document.getElementById("tb-manual-titulo").readOnly = false;
+            document.getElementById("tb-manual-titulo").placeholder = "Ej. Descanso, Almuerzo, Actividad no planeada...";
+            document.getElementById("tb-manual-heading").textContent = "Nuevo bloque manual";
+            document.getElementById("tb-manual-title-label").textContent = "Actividad *";
+            document.getElementById("tb-manual-submit").textContent = "Agregar bloque";
+            document.getElementById("tb-manual-presets").classList.remove("hidden");
+            document.getElementById("tb-manual-error").classList.add("hidden");
         }
 
         function guardarBloqueManualTB(event) {
@@ -2229,6 +2287,19 @@
             const titulo = document.getElementById("tb-manual-titulo").value.trim();
             const ini = Number(document.getElementById("tb-manual-inicio").value);
             const fin = Math.max(ini + 15, Number(document.getElementById("tb-manual-fin").value));
+            const cardUid = _tbModalCardUid;
+            const card = cardUid ? _tbCardsUltimas.find((c) => c.uid === cardUid) : null;
+            if (cardUid && !card) {
+                const error = document.getElementById("tb-manual-error");
+                error.textContent = "La tarea cambió mientras el formulario estaba abierto. Cerrá este formulario y volvé a elegirla.";
+                error.classList.remove("hidden");
+                return false;
+            }
+            if (card) {
+                cerrarModalTBManual();
+                _colocarCardEnSlot(card, ini, fin - ini);
+                return false;
+            }
             const hoyIso = _tbFechaOffsetISO(0);
             const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
             const bloquesDia = _obtenerBloquesCombinadosDia(fechaSel, hoyIso);
@@ -2525,6 +2596,15 @@
 
             // Aviso >= 2 hs sin pausa
             const alertaInfo = evaluarAlertaSinPausaDetallada(todosBloques);
+            const minutosContinuos = alertaInfo.maxContinuoMin;
+            const horasContinuas = Math.floor(minutosContinuos / 60);
+            const minutosRestantes = minutosContinuos % 60;
+            const focoDuracion = horasContinuas
+                ? `${horasContinuas} h ${minutosRestantes} min`
+                : `${minutosRestantes} min`;
+            document.getElementById("tb-mobile-focus-duration").textContent = focoDuracion;
+            document.getElementById("tb-mobile-block-count").textContent =
+                `${todosBloques.filter((b) => b.completado).length} / ${todosBloques.length}`;
             const alertaEl = document.getElementById("tb-alerta-sin-pausa");
             if (alertaEl) {
                 alertaEl.classList.toggle("hidden", !alertaInfo.alerta);
@@ -2575,9 +2655,15 @@
 
             const cardsFiltradas = _tbFiltroTray === "Todos" ? cards : cards.filter((c) => c.origen === _tbFiltroTray);
             document.getElementById("tb-bandeja-count").textContent = `${cardsFiltradas.length} ítems`;
-            document.getElementById("tb-seleccion-hint").textContent = _tbCardSeleccionada
-                ? "Card seleccionada: tocá cualquier horario de la grilla para colocarla."
-                : "Arrastrá o tocá una card y luego tocá un horario en la grilla.";
+            const hint = document.getElementById("tb-seleccion-hint");
+            const esMobile = window.matchMedia("(max-width: 639px)").matches;
+            hint.textContent = esMobile
+                ? (_tbCardSeleccionada
+                    ? "Tarea seleccionada: asignale una hora o abrí la grilla."
+                    : "Asigná una hora desde la tarea o abrí la grilla de 15 min.")
+                : (_tbCardSeleccionada
+                    ? "Card seleccionada: tocá cualquier horario de la grilla para colocarla."
+                    : "Arrastrá o tocá una card y luego tocá un horario en la grilla.");
 
             const contTray = document.getElementById("tb-bandeja-list");
             contTray.innerHTML = cardsFiltradas.length === 0
@@ -2595,6 +2681,7 @@
                         </div>
                         <p class="text-[13px] font-semibold text-white leading-snug">${escapeHtml(c.titulo)}</p>
                         ${c.subtitulo ? `<p class="text-[11px] text-[#8e8e93] mt-0.5">${escapeHtml(c.subtitulo)}</p>` : ""}
+                        ${c.enGrilla ? "" : `<button type="button" onclick="event.stopPropagation(); abrirModalAsignarCardTB('${escapeHtml(c.uid)}')" class="tb-mobile-assign mt-2 px-3 py-1.5 rounded-lg bg-[#38bdf8]/15 text-[#38bdf8] text-[11px] font-bold" aria-label="Asignar horario para ${escapeHtml(c.titulo)}">Asignar horario</button>`}
                     </div>`;
                 }).join("");
 
@@ -2660,6 +2747,43 @@
                     <div onmousedown="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'bottom')" ontouchstart="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'bottom')" class="absolute bottom-0 left-0 right-0 h-1.5 cursor-ns-resize hover:bg-white/30"></div>
                 </div>`;
             }).join("");
+
+            const mobileList = document.getElementById("tb-mobile-list");
+            const ahoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+            mobileList.innerHTML = conCols.length === 0
+                ? `<p class="px-3 py-5 text-center text-xs text-[#8e8e93]">Todavía no hay bloques en la grilla para este día.</p>`
+                : conCols.map((b) => {
+                    const rango = `${formatearHoraMin(b.inicio_min)} – ${formatearHoraMin(b.fin_min)}`;
+                    const enCurso = fechaSel === hoyIso && !b.completado &&
+                    Number(b.inicio_min) <= ahoraMin && Number(b.fin_min) > ahoraMin;
+                    const estado = b.completado ? "Completado" : (enCurso ? "En curso" : "Planificado");
+                    const estadoClass = b.completado
+                    ? "text-[#83da85]"
+                    : (enCurso ? "text-[#ffb961]" : "text-[#a1a1aa]");
+                    const bordeClass = b.completado
+                    ? "bg-[#83da85]"
+                    : (enCurso ? "bg-[#ff5f52]" : "bg-[#52525b]");
+                    const tieneErrorSync = backupIds.has(b.id);
+                    return `<article class="tb-mobile-block rounded-xl bg-[#18181d] border border-white/[0.08] p-3.5 flex items-center gap-3 ${b.completado ? "opacity-75" : ""}">
+                    <span class="w-1 self-stretch min-h-12 rounded-full ${bordeClass}"></span>
+                    <div class="w-14 flex-shrink-0">
+                        <p class="text-xs font-bold text-white">${formatearHoraMin(b.inicio_min)}</p>
+                        <p class="text-[11px] text-[#8e8e93]">${formatearHoraMin(b.fin_min)}</p>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[13px] font-semibold text-white leading-snug ${b.completado ? "line-through" : ""}">${escapeHtml(b.titulo)}</p>
+                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${_colorOrigenTB(b.origen).pill}">${escapeHtml(b.origen)}</span>
+                            <span class="text-[11px] font-semibold ${estadoClass}">${estado}</span>
+                            ${tieneErrorSync ? `<button type="button" onclick="reintentarSyncBackupTB('${escapeHtml(b.id)}')" class="text-[10px] font-bold text-[#ffb961] underline">Reintentar sync</button>` : ""}
+                        </div>
+                    </div>
+                    <div class="flex flex-shrink-0 items-center gap-1">
+                        <button type="button" onclick="completarBloqueTB('${escapeHtml(b.id)}')" class="w-9 h-9 rounded-full border border-white/[0.18] flex items-center justify-center text-[#83da85] hover:bg-[#83da85]/10" aria-label="${b.completado ? "Marcar pendiente" : "Marcar completado"}: ${escapeHtml(b.titulo)}">${b.completado ? "✓" : `<span class="material-symbols-outlined text-[18px]">check</span>`}</button>
+                        ${b.esEventoAgenda ? "" : `<button type="button" onclick="quitarBloqueTB('${escapeHtml(b.id)}')" class="w-9 h-9 rounded-full flex items-center justify-center text-[#8e8e93] hover:text-[#ff5f52] hover:bg-white/[0.06]" aria-label="Quitar ${escapeHtml(b.titulo)} de la grilla"><span class="material-symbols-outlined text-[18px]">close</span></button>`}
+                    </div>
+                    </article>`;
+                }).join("");
 
             if (hacerScrollInicial) {
                 const sc = document.getElementById("tb-grid-scroll");
