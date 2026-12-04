@@ -5,7 +5,7 @@
 * **Marca Asociada:** Sabri Studios
 * **Rol de Gobierno:** IT Functional Analyst (Sabrina) & Mentor Técnico de IA
 * **Estado:** Listo para Desarrollo (Base Lineal Validada)
-* **Versión:** 4.96
+* **Versión:** 4.97
 * **Zona Horaria de Referencia:** GMT -3 (San Juan, Argentina)
 
 ## 🎯 2. Visión General y Contexto
@@ -111,6 +111,7 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 
 | Versión | Fecha | Descripción del cambio |
 | :--- | :--- | :--- |
+| **v4.97** | Diciembre 2026 | **Implementación móvil de las pantallas Stitch en los 11 módulos:** el shell compartido y las pantallas de Inicio, Agenda, Recordatorios, Finanzas, Salud, Ocio, Gestión Emocional, Relaciones, Desarrollo Personal y Hábitos aplican viewport adaptativo, sidebar lateral fuera de foco, grids en una columna o compactos, áreas táctiles de al menos 44 px, tablas horizontales controladas y modales como bottom sheets con `safe-area-inset`. Ver `SRS.md` v4.97. |
 | **v3.3** | Julio 2026 | Baseline oficial sincronizada con SRS v3.3 (ver `SRS.md` para el detalle técnico completo). |
 | **v3.4** | Agosto 2026 | Se formaliza la gobernanza de documentación versionada: cada cambio funcional debe actualizar PRD, SRS e Historias de Usuario (Notion) en el mismo PR, reforzado por el gate de CI `docs_sync_check.yml` (ver `SRS.md` — `SRS-FR-M2-205` — y `CLAUDE.md`). |
 | **v3.5** | Agosto 2026 | Se implementa la Sección IV (§5) — "Vista previa de mañana" — que estaba especificada pero nunca renderizada en `index.html`. Alcance reducido a título/estado (sin completadas/consistencia ni colapsar/expandir), ver `SRS.md` v3.5 para el detalle. |

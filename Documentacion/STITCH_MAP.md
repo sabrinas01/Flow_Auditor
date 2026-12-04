@@ -133,3 +133,4 @@
 | `Modal Guardrail Destructivo Compasivo` & `Retorno Seguro en Modales` | `v4.73`–`v4.83` | Modales de confirmación + Capa 2 en módulos |
 | `manifest.json`, `Recursos web.md`, Favicon & Apple Touch Icon | `v4.16` | `manifest.json`, `sw.js`, `grafica/` |
 | Documentos de referencia (`Auditoría UX`, `Guía UX Mensajes de Error`) | `v4.46` | Base de referencia en Stitch / `Documentacion/DESIGN.md` |
+| Variantes mobile de las 11 pantallas operativas | `v4.97` | CSS responsive compartido en `src/styles/input.css` / `styles.css`, drawer lateral, bottom sheets y scroll táctil |

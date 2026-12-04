@@ -1,7 +1,7 @@
 # 📑 ESPECIFICACIÓN DE REQUISITOS DE SOFTWARE (SRS)
 ## Proyecto: AsistenteSabry
 **Módulo:** Auditoría de Productividad, Recordatorios Diarios y Recordatorios Varios  
-**Versión:** 4.96 (Sistema de Time Blocking Diario en Inicio)  
+**Versión:** 4.97 (Implementación móvil de las pantallas Stitch)  
 **Estado:** Validado para Desarrollo y QA  
 **Autor:** IT Functional Analyst (Sabrina)  
 **Fecha de Emisión:** Julio 2026  
@@ -12,6 +12,7 @@
 
 | Versión | Fecha | Autor | Descripción del Cambio / Hito Técnico |
 | :--- | :--- | :--- | :--- |
+| **v4.97** | Diciembre 2026 | Sabrina Sanso | **Pantallas móviles Stitch implementadas en los 11 módulos (`src/styles/input.css`, `styles.css`, somatic shell):** viewport sin desbordamiento horizontal, sidebar tipo drawer con ancho acotado, header compacto con áreas táctiles, contenido con padding mobile, tablas y heatmaps con scroll interno, rejillas adaptativas y modales/bottom sheets con máximo `92svh`, scroll interno y `safe-area-inset` inferior/superior. Validado en 390×844 en las 11 páginas. |
 | **v4.96** | Noviembre 2026 | Sabrina Sanso | **Time Blocking Diario en Inicio (`inicio.html`, `time_blocking_logic.js`, `extract_and_audit.py`):** grilla 00:00–23:45 (15 min) con BD `⏱️ Time Blocks` (`NOTION_DB_TIME_BLOCKS`), bandeja filtrable, drag/tap, resize en bordes superior/inferior, eventos de Agenda precolocados actualizables en Notion, bloques manuales con presets, modal de solapamiento permitido, completado directo y alerta > 2 hs sin pausa. |
 | **v4.95** | Noviembre 2026 | Sabrina Sanso | **Relación Ejercicio Práctico ↔ Hábitos (`desarrollo-personal.html`, `habitos-y-disciplina.html`, `extract_and_audit.py`):** relación bidireccional en Notion (`Hábito vinculado` ↔ `Ejercicio práctico`); en Paso 2 de `🏋️ Ejercicio práctico` permite elegir hábito existente o crear uno nuevo automáticamente con la frecuencia definida, preservando el hábito como histórico si se desvincula. |
 | **v4.94** | Noviembre 2026 | Sabrina Sanso | **Wizard 2 pasos en Desarrollo Personal (`desarrollo-personal.html`):** modal ampliado (`max-w-2xl`) con Paso 1 (tarjetas de Pilar y Tipo sin truncar) y Paso 2 (campos condicionales por Tipo, slider de avance 0–100%, Frecuencia solo en Ejercicio práctico, y `+ Nuevo recurso` para submodal). |
@@ -214,6 +215,7 @@ El sistema es una herramienta híbrida y asíncrona de procesamiento de flujos d
 * **SRS-NFR-USE-003 (Diseño de Identidad Visual de Alto Contraste Pomelli):** Los componentes visuales y widgets dinámicos del dashboard deben apegarse estrictamente a la paleta industrial del manual de marca: Negro azabache (`#08080A`), Obsidiana Black (`#111115`), acentos en Rojo Toscano (`#B91C1C`) / Rojo suave (`#EF4444`).
 * **SRS-NFR-USE-004 (Frecuencia Invariable e Impacto Métrico):** Toda sincronización de infraestructura local o cloud se ejecutará invariablemente cada 1 hora (60 minutos) de forma automatizada. Si el cómputo dinámico de hoy cae por debajo del umbral del 70.0%, la tarjeta del KPI principal cambia su acento visual de forma automática a color Clementine Orange (`#F59E0B`).
 * **SRS-NFR-PERF-005 (Rendimiento Web Móvil):** El dashboard estático alojado en **GitHub Pages** debe cargarse en menos de 1.5 segundos en conexiones móviles 4G/5G, manteniendo la interfaz optimizada para pantallas verticales de teléfonos celulares mediante rejillas colapsables de Tailwind.
+* **SRS-NFR-USE-005 (Implementación Mobile-First Stitch — nuevo v4.97):** Las 11 páginas operativas deben conservarse dentro del ancho del viewport en teléfonos (mínimo validado 390×844), sin desbordamiento horizontal de la página ni pérdida del contenido bajo el sidebar. El menú lateral debe abrirse como drawer fuera de foco, los modales deben comportarse como bottom sheets con altura máxima `92svh` y scroll interno, las acciones deben mantener un objetivo táctil de al menos 44 px, y las áreas tipo tabla/heatmap deben usar scroll horizontal interno. El CSS responsive proviene de `src/styles/input.css` y se compila a `styles.css`.
 
 ---
 
