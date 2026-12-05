@@ -178,6 +178,34 @@
     display: grid;
   }
 
+  #widget-time-blocking #tb-mobile-tabs {
+    display: grid;
+  }
+
+  #widget-time-blocking[data-mobile-view="pendientes"] #tb-2min-panel,
+  #widget-time-blocking[data-mobile-view="pendientes"] #tb-schedule-panel,
+  #widget-time-blocking[data-mobile-view="2min"] #tb-inbox-panel,
+  #widget-time-blocking[data-mobile-view="2min"] #tb-schedule-panel,
+  #widget-time-blocking[data-mobile-view="grilla"] #tb-left-column {
+    display: none;
+  }
+
+  #widget-time-blocking #tb-filtros {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+  }
+
+  #widget-time-blocking #tb-filtros::-webkit-scrollbar {
+    display: none;
+  }
+
+  #widget-time-blocking #tb-filtros > button {
+    flex: 0 0 auto;
+  }
+
   #widget-time-blocking #tb-grid-scroll {
     display: none;
   }

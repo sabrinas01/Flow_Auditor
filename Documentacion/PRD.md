@@ -89,11 +89,11 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
   * "¿Moviste tu cuerpo hoy o volviste caminando a casa?" → base de Notion `NOTION_DB_SESIONESEJERCICIO`.
 * Son links estáticos por ID de base (pedido explícito de Sabrina) — no hay datos inyectados por el backend para esta sección, no requiere sincronización.
 
-### 5.7. Planificador — Time Blocking Diario en Web y Mobile (v4.99)
+### 5.7. Planificador — Time Blocking Diario en Web y Mobile (v4.100)
 * Time Blocking vive en la página dedicada `planificador.html`; Inicio queda enfocado en el resumen diario y conserva sus widgets de Foco, bienestar y accesos directos.
-* En escritorio, Planificador muestra la grilla de 15 minutos de 00:00 a 23:45, la bandeja filtrable y las acciones existentes. Los modales permiten crear bloques manuales, resolver solapamientos y confirmar sincronizaciones vinculadas.
-* En móvil, los bloques programados se presentan como tarjetas ordenadas por hora con su estado y acciones reales de completar, quitar y reintentar sincronización. Los indicadores de foco continuo y bloques completados se calculan con los datos del día seleccionado.
-* Las tareas pendientes pueden asignarse a una hora desde un formulario que conserva su origen y sincronización; la grilla horaria completa queda disponible mediante un control de alternancia.
+* En escritorio, Planificador muestra la grilla de 15 minutos de 00:00 a 23:45, la bandeja filtrable y una bandeja independiente **2 MINUTOS**. Las tareas pendientes no programadas pueden arrastrarse allí, devolverse a Pendientes o marcarse como resueltas; la sincronización de las resueltas a Notion se realiza en lote y conserva el respaldo local ante fallos.
+* En móvil, las vistas **Pendientes**, **2 minutos** y **Grilla horaria** se presentan como pestañas. Desde Pendientes se puede agregar una tarea no programada a la bandeja rápida; en Grilla horaria, los bloques se muestran como tarjetas ordenadas por hora y la grilla completa sigue disponible mediante un control de alternancia.
+* Los indicadores de foco continuo y bloques completados se calculan con los datos del día seleccionado. Las tareas pendientes pueden asignarse a una hora desde un formulario que conserva su origen y sincronización; las acciones de dos minutos mantienen su estado local por día y los reintentos no duplican el contador.
 * Se conserva el selector funcional **Hoy / Mañana**; no se agrega **Ayer** porque el módulo no recibe datos históricos para la bandeja. La navegación del Planificador usa el shell compartido y no agrega una barra inferior.
 
 ## 🔒 6. Requerimientos No Funcionales
@@ -104,7 +104,7 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 * **Instalabilidad (PWA):** Manifest + Service Worker + set de íconos válidos en las páginas operativas, permitiendo instalación como app y uso con el último dato sincronizado sin conexión (§5.5).
 
 ## 🚫 7. Fuera de Alcance
-* Escritura o modificación en Notion en general (Lectura/Auditoría). **Única excepción (nueva v4.34):** el botón "Crear tarea" de Agenda Personal (§5.3), que únicamente **crea** páginas nuevas en la base de Eventos — no edita ni borra páginas existentes, y ningún otro módulo (Recordatorios Diarios, Recordatorios Varios) tiene una función equivalente.
+* Escritura o modificación en Notion en general (Lectura/Auditoría). **Excepciones acotadas:** el botón "Crear tarea" de Agenda Personal (§5.3) solo **crea** páginas nuevas en la base de Eventos; Planificador puede marcar como Hecha una tarea vinculada resuelta en dos minutos y actualizar el contador de Foco Diario (§5.7). Ninguna de estas acciones edita o elimina otras páginas fuera de su propósito.
 * Autenticación OAuth2 (modelo basado en `.env` local).
 
 ## 🧪 8. Criterio de Aceptación Core (BDD)
@@ -117,7 +117,8 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 
 | Versión | Fecha | Descripción del cambio |
 | :--- | :--- | :--- |
-| **v4.99** *(Actual)* | Diciembre 2026 | **Planificador dedicado para Time Blocking:** el widget, sus modales y su lógica se trasladan desde Inicio a `planificador.html`; el sidebar y Command Palette incorporan Planificador, la sincronización de Notion actualiza la nueva ruta y la experiencia web/mobile existente se conserva. Ver `SRS.md` v4.99. |
+| **v4.100** *(Actual)* | Diciembre 2026 | **Bandeja rápida 2 MINUTOS en Planificador:** escritorio permite separar tareas pendientes no programadas y sincronizar en lote las resueltas; móvil incorpora las vistas Pendientes / 2 minutos / Grilla horaria. La persistencia por día y los reintentos protegen la cola y el contador de duplicados. Ver `SRS.md` v4.100. |
+| **v4.99** | Diciembre 2026 | **Planificador dedicado para Time Blocking:** el widget, sus modales y su lógica se trasladan desde Inicio a `planificador.html`; el sidebar y Command Palette incorporan Planificador, la sincronización de Notion actualiza la nueva ruta y la experiencia web/mobile existente se conserva. Ver `SRS.md` v4.99. |
 | **v4.98** | Diciembre 2026 | **Time Blocking adaptable a Web y Mobile:** escritorio conserva la grilla de día completo; móvil muestra bloques reales en tarjetas, indicadores calculados desde el día seleccionado, acciones de bloque y asignación horaria de pendientes, con alternancia a la grilla de 15 minutos. El selector sigue siendo Hoy/Mañana porque no hay extracción histórica para Ayer. Ver `SRS.md` v4.98. |
 | **v4.97** | Diciembre 2026 | **Implementación móvil de las pantallas Stitch en los 11 módulos:** el shell compartido y las pantallas de Inicio, Agenda, Recordatorios, Finanzas, Salud, Ocio, Gestión Emocional, Relaciones, Desarrollo Personal y Hábitos aplican viewport adaptativo, sidebar lateral fuera de foco, grids en una columna o compactos, áreas táctiles de al menos 44 px, tablas horizontales controladas y modales como bottom sheets con `safe-area-inset`. Ver `SRS.md` v4.97. |
 | **v3.3** | Julio 2026 | Baseline oficial sincronizada con SRS v3.3 (ver `SRS.md` para el detalle técnico completo). |

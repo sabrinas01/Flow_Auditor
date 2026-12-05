@@ -409,6 +409,51 @@ function construirPayloadMicrotarea2Min(card, fecha, totalActual = 0, focoPageId
   };
 }
 
+function normalizarEstado2MinTB(estado) {
+  const data = estado && typeof estado === "object" ? estado : {};
+  const ids = (value) => [...new Set((Array.isArray(value) ? value : []).map((id) => String(id || "").trim()).filter(Boolean))];
+  const count = Number(data.count);
+  return {
+    count: Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0,
+    doneIds: ids(data.doneIds).slice(-100),
+    queuedIds: ids(data.queuedIds),
+  };
+}
+
+function actualizarCola2MinTB(estado, uid, accion) {
+  const state = normalizarEstado2MinTB(estado);
+  const id = String(uid || "").trim();
+  if (!id) return state;
+  if (accion === "agregar" && !state.doneIds.includes(id) && !state.queuedIds.includes(id)) {
+    state.queuedIds.push(id);
+  } else if (accion === "quitar") {
+    state.queuedIds = state.queuedIds.filter((queuedId) => queuedId !== id);
+  }
+  return state;
+}
+
+function completarMicrotarea2MinTB(estado, card, fecha, totalActual = 0, focoPageId = "") {
+  const state = normalizarEstado2MinTB(estado);
+  const uid = String((card && card.uid) || "").trim();
+  const origenId = String((card && card.origen_id) || "").trim();
+  if (!uid || state.doneIds.includes(uid) || (origenId && state.doneIds.includes(origenId))) {
+    return { ok: false, error: "La microtarea ya está completada o no tiene un ID válido." };
+  }
+
+  const payloadResult = construirPayloadMicrotarea2Min(card, fecha, totalActual, focoPageId);
+  if (!payloadResult.ok) return payloadResult;
+
+  return {
+    ok: true,
+    state: normalizarEstado2MinTB({
+      count: payloadResult.payload.microtareas_2min,
+      doneIds: [...state.doneIds, uid, origenId],
+      queuedIds: state.queuedIds.filter((queuedId) => queuedId !== uid),
+    }),
+    payload: payloadResult.payload,
+  };
+}
+
 function construirPayloadTimeBlock(datos) {
   const titulo = (datos.titulo || "").trim();
   if (!titulo) return { ok: false, error: "El título del bloque es obligatorio." };
@@ -498,6 +543,9 @@ if (typeof module !== "undefined" && module.exports) {
     removerRespaldoSyncTB,
     formatearTimerMMSS,
     construirPayloadMicrotarea2Min,
+    normalizarEstado2MinTB,
+    actualizarCola2MinTB,
+    completarMicrotarea2MinTB,
     construirPayloadTimeBlock,
     reconciliarBloquesLocales,
   };

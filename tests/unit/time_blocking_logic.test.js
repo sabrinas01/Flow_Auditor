@@ -17,6 +17,8 @@ const {
   removerRespaldoSyncTB,
   formatearTimerMMSS,
   construirPayloadMicrotarea2Min,
+  actualizarCola2MinTB,
+  completarMicrotarea2MinTB,
   construirPayloadTimeBlock,
   reconciliarBloquesLocales,
 } = require('../../src/utils/time_blocking_logic.js');
@@ -231,5 +233,18 @@ describe('time_blocking_logic', () => {
     );
     expect(res.ok).toBe(true);
     expect(res.payload.microtareas_2min).toBe(4);
+  });
+
+  test('la bandeja 2 min deduplica pendientes y completa quitando la tarjeta de la cola', () => {
+    const card = { uid: 'diario:page-1', titulo: 'Enviar comprobante', origen: 'Diario', origen_id: 'page-1' };
+    const state = actualizarCola2MinTB({ count: 2, doneIds: [], queuedIds: [] }, card.uid, 'agregar');
+    const duplicated = actualizarCola2MinTB(state, card.uid, 'agregar');
+    expect(duplicated.queuedIds).toEqual([card.uid]);
+
+    const result = completarMicrotarea2MinTB(duplicated, card, '2026-12-01', 2, 'foco-1');
+    expect(result.ok).toBe(true);
+    expect(result.state).toEqual({ count: 3, doneIds: [card.uid, card.origen_id], queuedIds: [] });
+    expect(result.payload).toMatchObject({ origen_id: 'page-1', foco_page_id: 'foco-1', microtareas_2min: 3 });
+    expect(completarMicrotarea2MinTB(result.state, card, '2026-12-01', 3).ok).toBe(false);
   });
 });

@@ -20,6 +20,7 @@ let _tbTimerActivo = null;
 let _tbTimerInterval = null;
 let _tbCardsUltimas = [];
 let _tbModalCardUid = "";
+let _tbSync2MinInProgress = false;
 
 function _leerFocoDiario() {
     const hoy = _tbFechaOffsetISO(0);
@@ -172,8 +173,9 @@ function cambiarDiaTimeBlock(offset) {
     [[0, "tb-btn-hoy"], [1, "tb-btn-manana"]].forEach(([val, id]) => {
         const btn = document.getElementById(id);
         if (!btn) return;
+        btn.setAttribute("aria-pressed", String(val === _tbOffsetDias));
         btn.className = val === _tbOffsetDias
-            ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-[#38bdf8] text-[#082f49] transition-all"
+            ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff5f52] text-[#410002] transition-all"
             : "px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all";
     });
     renderizarTimeBlocking();
@@ -198,12 +200,54 @@ function toggleVistaGrillaTB() {
     boton.textContent = mostrarGrilla ? "Volver a bloques" : "Ver grilla horaria";
 }
 
+function cambiarVistaMovilTB(vista) {
+    const widget = document.getElementById("widget-time-blocking");
+    const vistas = ["pendientes", "2min", "grilla"];
+    if (!vistas.includes(vista)) {
+        console.error(`Vista móvil de Time Blocking inválida: ${vista}`);
+        return;
+    }
+    if (!widget) return;
+    widget.dataset.mobileView = vista;
+    const tabs = [
+        ["pendientes", "tb-mobile-tab-pendientes"],
+        ["2min", "tb-mobile-tab-2min"],
+        ["grilla", "tb-mobile-tab-grilla"],
+    ];
+    tabs.forEach(([key, id]) => {
+        const tab = document.getElementById(id);
+        if (!tab) return;
+        const selected = key === vista;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        tab.className = selected
+            ? "min-h-[44px] rounded-lg px-2 text-[11px] font-bold bg-[#ff5f52] text-[#410002]"
+            : "min-h-[44px] rounded-lg px-2 text-[11px] font-bold text-[#a1a1aa]";
+    });
+}
+
+function manejarTeclasVistaMovilTB(event) {
+    const vistas = ["pendientes", "2min", "grilla"];
+    const teclas = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    const widget = document.getElementById("widget-time-blocking");
+    if (!widget || (!teclas[event.key] && event.key !== "Home" && event.key !== "End")) return;
+    event.preventDefault();
+    const actual = vistas.indexOf(widget.dataset.mobileView);
+    const siguiente = event.key === "Home"
+        ? 0
+        : (event.key === "End"
+            ? vistas.length - 1
+            : (actual + teclas[event.key] + vistas.length) % vistas.length);
+    cambiarVistaMovilTB(vistas[siguiente]);
+    document.getElementById(`tb-mobile-tab-${vistas[siguiente]}`).focus();
+}
+
 function _colorOrigenTB(origen) {
-    if (origen === "Diario") return { bg: "bg-[#38bdf8]/15 border-[#38bdf8]/50", pill: "bg-[#38bdf8]/20 text-[#38bdf8]" };
-    if (origen === "Varios") return { bg: "bg-[#a855f7]/15 border-[#a855f7]/50", pill: "bg-[#a855f7]/20 text-[#c084fc]" };
+    if (origen === "Diario") return { bg: "bg-[#ff5f52]/15 border-[#ff5f52]/50", pill: "bg-[#ff5f52]/20 text-[#ffb4aa]" };
+    if (origen === "Varios") return { bg: "bg-[#ffb961]/15 border-[#ffb961]/50", pill: "bg-[#ffb961]/20 text-[#ffb961]" };
     if (origen === "Agenda") return { bg: "bg-[#ff5f52]/15 border-[#ff5f52]/50", pill: "bg-[#ff5f52]/20 text-[#ffb4aa]" };
-    if (origen === "Meta") return { bg: "bg-[#ffb961]/15 border-[#ffb961]/50", pill: "bg-[#ffb961]/20 text-[#ffb961]" };
-    return { bg: "bg-[#83da85]/15 border-[#83da85]/50", pill: "bg-[#83da85]/20 text-[#83da85]" };
+    if (origen === "Meta") return { bg: "bg-[#83da85]/15 border-[#83da85]/50", pill: "bg-[#83da85]/20 text-[#83da85]" };
+    return { bg: "bg-[#18181d] border-white/[0.1]", pill: "bg-white/[0.08] text-[#a1a1aa]" };
 }
 
 function _confirmarOEjecutarConSolapamiento(bloquesDia, candidato, excluirId, onConfirm) {
@@ -465,6 +509,7 @@ async function reintentarSyncBackupTB(targetBlockId = "") {
             exitos += 1;
         } else {
             _tbSyncBackup = upsertRespaldoSyncTB(_tbSyncBackup, { ...item, error: ok === null ? "Sin token" : "Reintento fallido" });
+            if (item.accion === "completar_microtarea_2min") break;
         }
     }
     _guardarSyncBackupTB();
@@ -633,23 +678,15 @@ function _obtenerEstado2MinDia(fechaSel) {
     try {
         const raw = JSON.parse(localStorage.getItem(TB_2MIN_KEY) || "{}");
         const entry = raw[fechaSel];
-        if (entry && typeof entry === "object") {
-            return {
-                count: Number(entry.count || 0),
-                doneIds: Array.isArray(entry.doneIds) ? entry.doneIds : [],
-            };
-        }
+        if (entry && typeof entry === "object") return normalizarEstado2MinTB(entry);
     } catch (_e) {}
-    return { count: 0, doneIds: [] };
+    return normalizarEstado2MinTB({});
 }
 
 function _guardarEstado2MinDia(fechaSel, state) {
     try {
         const raw = JSON.parse(localStorage.getItem(TB_2MIN_KEY) || "{}");
-        raw[fechaSel] = {
-            count: Number(state.count || 0),
-            doneIds: Array.isArray(state.doneIds) ? state.doneIds.slice(-100) : [],
-        };
+        raw[fechaSel] = normalizarEstado2MinTB(state);
         localStorage.setItem(TB_2MIN_KEY, JSON.stringify(raw));
     } catch (_e) {}
 }
@@ -764,9 +801,19 @@ async function completarDesdeMiniTimer2MinTB() {
     const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
     const est2Min = _obtenerEstado2MinDia(fechaSel);
     const totalPrev = Math.max(est2Min.count, Number((focoDia && focoDia.microtareas_2min) || 0));
-    const nextCount = totalPrev + 1;
-    const doneIds = [...new Set([...est2Min.doneIds, card.uid, card.origen_id].filter(Boolean))];
-    _guardarEstado2MinDia(fechaSel, { count: nextCount, doneIds });
+    const completion = completarMicrotarea2MinTB(
+        est2Min,
+        card,
+        fechaSel,
+        totalPrev,
+        focoDia && focoDia.id ? focoDia.id : ""
+    );
+    if (!completion.ok) {
+        if (typeof mostrarToast === "function") mostrarToast(completion.error, "warning");
+        renderizarTimeBlocking();
+        return;
+    }
+    _guardarEstado2MinDia(fechaSel, completion.state);
 
     if (card.origen === "Meta" && card.origen_id && card.origen_id.startsWith("meta:") && fechaSel === hoyIso) {
         const idx = Number(card.origen_id.split(":")[2]);
@@ -780,23 +827,15 @@ async function completarDesdeMiniTimer2MinTB() {
 
     renderizarTimeBlocking();
 
-    const payloadRes = construirPayloadMicrotarea2Min(
-        card,
-        fechaSel,
-        totalPrev,
-        focoDia && focoDia.id ? focoDia.id : ""
-    );
-    if (!payloadRes.ok) return;
-
     const blockKey = `2min:${card.origen_id}`;
     const msgOk = `⚡ "${card.titulo}" resuelta en 2 min y marcada Hecha en Notion`;
-    const ok = await _enviarAccionBackgroundTB("completar_microtarea_2min", payloadRes.payload, msgOk);
+    const ok = await _enviarAccionBackgroundTB("completar_microtarea_2min", completion.payload, msgOk);
     if (ok !== true) {
         _tbSyncBackup = upsertRespaldoSyncTB(_tbSyncBackup, {
             blockId: blockKey,
             titulo: card.titulo,
             accion: "completar_microtarea_2min",
-            payload: payloadRes.payload,
+            payload: completion.payload,
             msgOk,
             error: ok === null ? "Sin token" : "Error de red / Notion",
         });
@@ -806,6 +845,142 @@ async function completarDesdeMiniTimer2MinTB() {
         _tbSyncBackup = removerRespaldoSyncTB(_tbSyncBackup, blockKey);
         _guardarSyncBackupTB();
         renderizarTimeBlocking();
+    }
+}
+
+function agregarCardA2MinTB(uid) {
+    const card = _tbCardsUltimas.find((item) => item.uid === uid);
+    if (!card) {
+        if (typeof mostrarToast === "function") mostrarToast("La tarea ya no está disponible en la bandeja.", "warning");
+        return;
+    }
+    if (card.enGrilla) {
+        if (typeof mostrarToast === "function") mostrarToast("Quitá la tarea de la grilla antes de moverla a 2 minutos.", "warning");
+        return;
+    }
+
+    const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+    const state = _obtenerEstado2MinDia(fechaSel);
+    const nextState = actualizarCola2MinTB(state, uid, "agregar");
+    if (nextState.queuedIds.length === state.queuedIds.length) {
+        if (typeof mostrarToast === "function") mostrarToast("La tarea ya está en la bandeja de 2 minutos.", "info");
+        return;
+    }
+    _guardarEstado2MinDia(fechaSel, nextState);
+    if (_tbCardSeleccionada === uid) _tbCardSeleccionada = null;
+    renderizarTimeBlocking();
+    if (typeof mostrarToast === "function") mostrarToast(`"${card.titulo}" agregada a 2 minutos.`, "success");
+}
+
+function quitarCardDe2MinTB(uid) {
+    const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+    const state = _obtenerEstado2MinDia(fechaSel);
+    const nextState = actualizarCola2MinTB(state, uid, "quitar");
+    if (nextState.queuedIds.length === state.queuedIds.length) return;
+    _guardarEstado2MinDia(fechaSel, nextState);
+    renderizarTimeBlocking();
+}
+
+function completarCardDe2MinTB(uid) {
+    const card = _tbCardsUltimas.find((item) => item.uid === uid);
+    if (!card) {
+        if (typeof mostrarToast === "function") mostrarToast("La tarea ya no está disponible para completar.", "warning");
+        return;
+    }
+    const hoyIso = _tbFechaOffsetISO(0);
+    const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+    const focoDia = _obtenerFocoParaFechaTB(fechaSel, hoyIso);
+    const state = _obtenerEstado2MinDia(fechaSel);
+    const totalPrev = Math.max(state.count, Number((focoDia && focoDia.microtareas_2min) || 0));
+    const completion = completarMicrotarea2MinTB(
+        state,
+        card,
+        fechaSel,
+        totalPrev,
+        focoDia && focoDia.id ? focoDia.id : ""
+    );
+    if (!completion.ok) {
+        if (typeof mostrarToast === "function") mostrarToast(completion.error, "warning");
+        return;
+    }
+
+    _guardarEstado2MinDia(fechaSel, completion.state);
+    if (card.origen === "Meta" && card.origen_id && card.origen_id.startsWith("meta:") && fechaSel === hoyIso) {
+        const idx = Number(card.origen_id.split(":")[2]);
+        const focoLocal = _leerFocoDiario();
+        if (focoLocal.prioridades[idx]) {
+            focoLocal.prioridades[idx].hecha = true;
+            focoLocal.dirty = true;
+            _guardarFocoStorage(focoLocal);
+        }
+    }
+
+    const blockKey = `2min:${card.origen_id}`;
+    _tbSyncBackup = _tbSyncBackup.filter((item) => item.blockId !== blockKey);
+    _tbSyncBackup.push({
+        blockId: blockKey,
+        titulo: card.titulo,
+        accion: "completar_microtarea_2min",
+        payload: completion.payload,
+        msgOk: `⚡ "${card.titulo}" resuelta en 2 min y marcada Hecha en Notion`,
+        error: "Pendiente de sincronización",
+        intentos: 0,
+    });
+    _guardarSyncBackupTB();
+    renderizarTimeBlocking();
+    if (typeof mostrarToast === "function") mostrarToast(`"${card.titulo}" marcada. Sincronizala con Notion cuando quieras.`, "success");
+}
+
+async function sincronizarHechas2MinTB() {
+    if (_tbSync2MinInProgress) return;
+    const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
+    const pendientes = _tbSyncBackup.filter((item) =>
+        item.accion === "completar_microtarea_2min" && item.payload && item.payload.fecha === fechaSel
+    );
+    if (pendientes.length === 0) {
+        if (typeof mostrarToast === "function") mostrarToast("No hay microtareas pendientes para sincronizar.", "info");
+        return;
+    }
+
+    let token = "";
+    try { token = localStorage.getItem(FOCO_TOKEN_KEY) || ""; } catch (_e) {}
+    if (!token) {
+        if (window.SomaticShell && typeof window.SomaticShell.abrirToken === "function") {
+            window.SomaticShell.abrirToken();
+        } else if (typeof mostrarToast === "function") {
+            mostrarToast("Configurá el token de GitHub para sincronizar con Notion.", "warning");
+        }
+        return;
+    }
+
+    _tbSync2MinInProgress = true;
+    renderizarTimeBlocking();
+    let exitos = 0;
+    try {
+        for (const item of pendientes) {
+            const ok = await _enviarAccionBackgroundTB(item.accion, item.payload, item.msgOk || "Microtarea sincronizada en Notion");
+            if (ok === true) {
+                _tbSyncBackup = removerRespaldoSyncTB(_tbSyncBackup, item.blockId);
+                exitos += 1;
+            } else {
+                _tbSyncBackup = upsertRespaldoSyncTB(_tbSyncBackup, {
+                    ...item,
+                    error: ok === null ? "Sin token" : "Error de red / Notion",
+                });
+                break;
+            }
+            _guardarSyncBackupTB();
+        }
+    } finally {
+        _tbSync2MinInProgress = false;
+        renderizarTimeBlocking();
+    }
+
+    if (typeof mostrarToast === "function") {
+        mostrarToast(
+            `${exitos} de ${pendientes.length} microtarea(s) sincronizada(s) con Notion.`,
+            exitos === pendientes.length ? "success" : "warning"
+        );
     }
 }
 
@@ -849,8 +1024,16 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
     const { cards: cardsRaw, eventosPrecolocados } = construirBandejaCards(inicioTrayData, focoDia, manualesYCards, fechaSel, hoyIso);
     const est2Min = _obtenerEstado2MinDia(fechaSel);
     const doneSet = new Set(est2Min.doneIds);
-    const cards = cardsRaw.filter((c) => !doneSet.has(c.uid) && !doneSet.has(c.origen_id));
-    _tbCardsUltimas = cards;
+    const cardsDisponibles = cardsRaw.filter((c) => !doneSet.has(c.uid) && !doneSet.has(c.origen_id));
+    const availableIds = new Set(cardsDisponibles.map((card) => card.uid));
+    const queuedIds = est2Min.queuedIds.filter((uid) => availableIds.has(uid));
+    if (queuedIds.length !== est2Min.queuedIds.length) {
+        est2Min.queuedIds = queuedIds;
+        _guardarEstado2MinDia(fechaSel, est2Min);
+    }
+    const queuedSet = new Set(queuedIds);
+    const cards = cardsDisponibles.filter((card) => !queuedSet.has(card.uid));
+    _tbCardsUltimas = cardsDisponibles;
     const total2Min = Math.max(est2Min.count, Number((focoDia && focoDia.microtareas_2min) || 0));
     const badge2Min = document.getElementById("tb-2min-counter");
     if (badge2Min) badge2Min.textContent = `⚡ ${total2Min} resueltas (2 min)`;
@@ -899,8 +1082,13 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
         backupBanner.classList.toggle("hidden", _tbSyncBackup.length === 0);
         if (_tbSyncBackup.length > 0) {
             const ultimo = _tbSyncBackup[_tbSyncBackup.length - 1];
-            document.getElementById("tb-sync-backup-txt").textContent =
-                `${_tbSyncBackup.length} cambio(s) guardado(s) en respaldo local — Falló la actualización en Notion de "${ultimo.titulo || "Bloque"}".`;
+            const pendientes = _tbSyncBackup.filter((item) => item.error === "Pendiente de sincronización").length;
+            const fallidos = _tbSyncBackup.length - pendientes;
+            document.getElementById("tb-sync-backup-txt").textContent = pendientes > 0 && fallidos === 0
+                ? `${pendientes} microtarea(s) lista(s) para sincronizar con Notion.`
+                : `${_tbSyncBackup.length} cambio(s) guardado(s) en respaldo local — Falló la actualización en Notion de "${ultimo.titulo || "Bloque"}".`;
+            const textoBoton = document.getElementById("tb-sync-backup-btn-txt");
+            if (textoBoton) textoBoton.textContent = pendientes > 0 && fallidos === 0 ? "Sincronizar pendientes" : "Reintentar sincronización";
         }
     }
 
@@ -911,25 +1099,25 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
         fltCont.innerHTML = filtros.map((f) => {
             const act = _tbFiltroTray === f;
             const label = f === "Agenda" ? "Agenda personal" : (f === "Meta" ? "Metas" : f);
-            return `<button type="button" onclick="filtrarBandejaTB('${f}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${act ? "bg-[#38bdf8] text-[#082f49]" : "bg-[#111115] text-[#a1a1aa] hover:text-white border border-white/[0.08]"}">${label}</button>`;
+            return `<button type="button" onclick="filtrarBandejaTB('${f}')" aria-pressed="${act}" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${act ? "bg-[#ff5f52] text-[#410002]" : "bg-[#111115] text-[#a1a1aa] hover:text-white border border-white/[0.08]"}">${label}</button>`;
         }).join("");
     }
 
     const cardsFiltradas = _tbFiltroTray === "Todos" ? cards : cards.filter((c) => c.origen === _tbFiltroTray);
-    document.getElementById("tb-bandeja-count").textContent = `${cardsFiltradas.length} ítems`;
+    document.getElementById("tb-bandeja-count").textContent = `${cardsFiltradas.length} pendientes`;
     const hint = document.getElementById("tb-seleccion-hint");
     const esMobile = window.matchMedia("(max-width: 639px)").matches;
     hint.textContent = esMobile
         ? (_tbCardSeleccionada
-            ? "Tarea seleccionada: asignale una hora o abrí la grilla."
-            : "Asigná una hora desde la tarea o abrí la grilla de 15 min.")
+            ? "Pendiente seleccionado: asignale una hora o abrí la grilla."
+            : "Asigná un horario desde la tarea o abrí la grilla.")
         : (_tbCardSeleccionada
-            ? "Card seleccionada: tocá cualquier horario de la grilla para colocarla."
-            : "Arrastrá o tocá una card y luego tocá un horario en la grilla.");
+            ? "Pendiente seleccionado: elegí un horario de la grilla para ubicarlo."
+            : "Arrastrá una tarea o seleccionála y elegí un horario en la grilla.");
 
     const contTray = document.getElementById("tb-bandeja-list");
     contTray.innerHTML = cardsFiltradas.length === 0
-        ? `<p class="text-xs text-[#8e8e93] text-center py-6">Sin cards pendientes en este filtro.</p>`
+        ? `<p class="text-xs text-[#8e8e93] text-center py-6">No hay pendientes con este filtro.</p>`
         : cardsFiltradas.map((c) => {
             const col = _colorOrigenTB(c.origen);
             const sel = _tbCardSeleccionada === c.uid;
@@ -943,9 +1131,61 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
                 </div>
                 <p class="text-[13px] font-semibold text-white leading-snug">${escapeHtml(c.titulo)}</p>
                 ${c.subtitulo ? `<p class="text-[11px] text-[#8e8e93] mt-0.5">${escapeHtml(c.subtitulo)}</p>` : ""}
-                ${c.enGrilla ? "" : `<button type="button" onclick="event.stopPropagation(); abrirModalAsignarCardTB('${escapeHtml(c.uid)}')" class="tb-mobile-assign mt-2 px-3 py-1.5 rounded-lg bg-[#38bdf8]/15 text-[#38bdf8] text-[11px] font-bold" aria-label="Asignar horario para ${escapeHtml(c.titulo)}">Asignar horario</button>`}
+                <div class="mt-2 flex flex-wrap gap-2">
+                    ${c.enGrilla ? "" : `<button type="button" onclick="event.stopPropagation(); agregarCardA2MinTB('${escapeHtml(c.uid)}')" class="tb-mobile-assign min-h-[44px] px-3 py-1.5 rounded-lg bg-[#ffb961]/15 text-[#ffb961] text-[11px] font-bold" aria-label="Agregar a 2 minutos: ${escapeHtml(c.titulo)}">Agregar a 2 min</button>`}
+                    ${c.enGrilla ? "" : `<button type="button" onclick="event.stopPropagation(); abrirModalAsignarCardTB('${escapeHtml(c.uid)}')" class="tb-mobile-assign min-h-[44px] px-3 py-1.5 rounded-lg bg-[#ff5f52]/15 text-[#ffb4aa] text-[11px] font-bold" aria-label="Asignar horario para ${escapeHtml(c.titulo)}">Asignar horario</button>`}
+                </div>
             </div>`;
         }).join("");
+
+    const cards2Min = queuedIds.map((uid) => cardsDisponibles.find((card) => card.uid === uid)).filter(Boolean);
+    const list2Min = document.getElementById("tb-2min-list");
+    list2Min.innerHTML = cards2Min.length === 0
+        ? `<p class="text-xs text-[#8e8e93] text-center py-2">Todavía no hay tareas en esta bandeja.</p>`
+        : cards2Min.map((card) => `<article class="rounded-xl bg-[#111115] border border-white/[0.08] p-3 flex items-center gap-3">
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${_colorOrigenTB(card.origen).pill}">${escapeHtml(card.origen)}</span>
+                    <span class="text-[10px] font-bold text-[#ffb961]">2 min</span>
+                </div>
+                <p class="text-[13px] font-semibold text-white leading-snug">${escapeHtml(card.titulo)}</p>
+                ${card.subtitulo ? `<p class="text-[11px] text-[#8e8e93] mt-0.5">${escapeHtml(card.subtitulo)}</p>` : ""}
+            </div>
+            <div class="flex flex-shrink-0 items-center gap-1">
+                <button type="button" onclick="completarCardDe2MinTB('${escapeHtml(card.uid)}')" class="w-11 h-11 rounded-full border border-[#83da85]/40 flex items-center justify-center text-[#83da85] hover:bg-[#83da85]/10" aria-label="Marcar resuelta: ${escapeHtml(card.titulo)}">
+                    <span class="material-symbols-outlined text-[18px]">check</span>
+                </button>
+                <button type="button" onclick="quitarCardDe2MinTB('${escapeHtml(card.uid)}')" class="w-11 h-11 rounded-full flex items-center justify-center text-[#8e8e93] hover:text-[#ff5f52] hover:bg-white/[0.06]" aria-label="Devolver a Pendientes: ${escapeHtml(card.titulo)}">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+        </article>`).join("");
+    const queuedCount = document.getElementById("tb-2min-queued-count");
+    if (queuedCount) queuedCount.textContent = `${cards2Min.length} ${cards2Min.length === 1 ? "tarea" : "tareas"}`;
+    const dropHint = document.getElementById("tb-2min-drop-hint");
+    if (dropHint) {
+        dropHint.textContent = cards2Min.length > 0
+            ? "Arrastrá otras tareas aquí o agregalas desde Pendientes."
+            : "Arrastrá tarjetas aquí o agregalas desde Pendientes.";
+    }
+    const pendientesSync = _tbSyncBackup.filter((item) =>
+        item.accion === "completar_microtarea_2min" && item.payload && item.payload.fecha === fechaSel
+    ).length;
+    const syncButton = document.getElementById("tb-2min-sync");
+    const syncStatus = document.getElementById("tb-2min-sync-status");
+    if (syncButton) {
+        syncButton.disabled = pendientesSync === 0 || _tbSync2MinInProgress;
+        syncButton.textContent = pendientesSync > 0
+            ? `Sincronizar hechas en Notion (${pendientesSync})`
+            : "Sincronizar hechas en Notion";
+    }
+    if (syncStatus) {
+        syncStatus.textContent = _tbSync2MinInProgress
+            ? "Sincronizando con Notion…"
+            : (pendientesSync > 0
+                ? `${pendientesSync} microtarea(s) pendiente(s) de sincronizar.`
+                : "Sin tareas para sincronizar.");
+    }
 
     // Slots 00:00 .. 23:45 (96 slots)
     const slotsLayer = document.getElementById("tb-slots-layer");
@@ -954,7 +1194,7 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
         const min = i * 15;
         const esHora = min % 60 === 0;
         const label = min === 1425 ? "23:45 - 00:00" : formatearHoraMin(min);
-        slotsHtml += `<div data-tb-slot="${min}" style="height:${TB_SLOT_PX}px" ondragover="event.preventDefault()" ondrop="manejarDropSlotTB(event, ${min})" onclick="manejarClickSlotTB(${min})" class="flex items-center border-b ${esHora ? "border-white/[0.1]" : "border-white/[0.03]"} hover:bg-[#38bdf8]/[0.08] cursor-pointer transition-colors">
+        slotsHtml += `<div data-tb-slot="${min}" style="height:${TB_SLOT_PX}px" ondragover="event.preventDefault()" ondrop="manejarDropSlotTB(event, ${min})" onclick="manejarClickSlotTB(${min})" class="flex items-center border-b ${esHora ? "border-white/[0.1]" : "border-white/[0.03]"} hover:bg-[#ff5f52]/[0.08] cursor-pointer transition-colors">
             <span class="w-16 px-2 text-[10px] ${esHora ? "font-bold text-[#a1a1aa]" : "text-[#52525b]"} flex-shrink-0 truncate">${label}</span>
             <div class="flex-1 h-full"></div>
         </div>`;
@@ -1013,7 +1253,7 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
     const mobileList = document.getElementById("tb-mobile-list");
     const ahoraMin = new Date().getHours() * 60 + new Date().getMinutes();
     mobileList.innerHTML = conCols.length === 0
-        ? `<p class="px-3 py-5 text-center text-xs text-[#8e8e93]">Todavía no hay bloques en la grilla para este día.</p>`
+        ? `<p class="px-3 py-5 text-center text-xs text-[#8e8e93]">Todavía no hay bloques planificados para este día.</p>`
         : conCols.map((b) => {
             const rango = `${formatearHoraMin(b.inicio_min)} – ${formatearHoraMin(b.fin_min)}`;
             const enCurso = fechaSel === hoyIso && !b.completado &&
@@ -1041,8 +1281,8 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
                 </div>
             </div>
             <div class="flex flex-shrink-0 items-center gap-1">
-                <button type="button" onclick="completarBloqueTB('${escapeHtml(b.id)}')" class="w-9 h-9 rounded-full border border-white/[0.18] flex items-center justify-center text-[#83da85] hover:bg-[#83da85]/10" aria-label="${b.completado ? "Marcar pendiente" : "Marcar completado"}: ${escapeHtml(b.titulo)}">${b.completado ? "✓" : `<span class="material-symbols-outlined text-[18px]">check</span>`}</button>
-                ${b.esEventoAgenda ? "" : `<button type="button" onclick="quitarBloqueTB('${escapeHtml(b.id)}')" class="w-9 h-9 rounded-full flex items-center justify-center text-[#8e8e93] hover:text-[#ff5f52] hover:bg-white/[0.06]" aria-label="Quitar ${escapeHtml(b.titulo)} de la grilla"><span class="material-symbols-outlined text-[18px]">close</span></button>`}
+                <button type="button" onclick="completarBloqueTB('${escapeHtml(b.id)}')" class="w-11 h-11 rounded-full border border-white/[0.18] flex items-center justify-center text-[#83da85] hover:bg-[#83da85]/10" aria-label="${b.completado ? "Marcar pendiente" : "Marcar completado"}: ${escapeHtml(b.titulo)}">${b.completado ? "✓" : `<span class="material-symbols-outlined text-[18px]">check</span>`}</button>
+                ${b.esEventoAgenda ? "" : `<button type="button" onclick="quitarBloqueTB('${escapeHtml(b.id)}')" class="w-11 h-11 rounded-full flex items-center justify-center text-[#8e8e93] hover:text-[#ff5f52] hover:bg-white/[0.06]" aria-label="Quitar ${escapeHtml(b.titulo)} de la grilla"><span class="material-symbols-outlined text-[18px]">close</span></button>`}
             </div>
             </article>`;
         }).join("");
@@ -1066,6 +1306,20 @@ function manejarClickSlotTB(inicioMin) {
         if (card) { _colocarCardEnSlot(card, inicioMin); return; }
     }
     abrirModalBloqueManual(inicioMin);
+}
+
+function manejarDrop2MinTB(event) {
+    event.preventDefault();
+    event.currentTarget.classList.remove("border-[#ff5f52]", "bg-[#ff5f52]/10");
+    const rawId = event.dataTransfer.getData("text/plain");
+    const tipo = window._tbDragKind;
+    window._tbDragKind = "";
+    if (!rawId) return;
+    if (tipo !== "card") {
+        if (typeof mostrarToast === "function") mostrarToast("Solo podés mover tareas pendientes a la bandeja de 2 minutos.", "warning");
+        return;
+    }
+    agregarCardA2MinTB(rawId);
 }
 
 function manejarDropSlotTB(event, inicioMin) {

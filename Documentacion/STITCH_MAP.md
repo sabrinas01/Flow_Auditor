@@ -1,6 +1,6 @@
 # Mapa de Pantallas de Google Stitch — AsistenteSabry
 
-Índice de trazabilidad entre el proyecto **Asistente de Sabry** en [Google Stitch](https://stitch.google.com/projects/11381590448205856077) y su implementación en código, agrupado por **Flujo / Módulo** y **Versión**.
+Índice de trazabilidad entre el proyecto **Asistente de Sabry** en [Google Stitch](https://stitch.google.com/projects/702878091760301103?node-id=dd3b3b628f034578879ee6669bd4f132) y su implementación en código, agrupado por **Flujo / Módulo** y **Versión**.
 
 ---
 
@@ -12,7 +12,7 @@
 | `Modal Edición de Foco Diario - Inicio` | `v4.86` | `inicio.html` (`#widget-foco-inicio`, `#modal-foco-diario`) |
 | `Definir Foco & Intención Diaria (v4.87 - ABM & Notion)` | `v4.87` | `inicio.html` + `extract_and_audit.py` (`guardar_foco_diario`) |
 | `Historial de Focos por Fase del Ciclo (v4.87)` | `v4.87` | `inicio.html` (`#modal-historial-foco`, `inicioFocoHistorial`) |
-| `Time Blocking Diario en Inicio (v4.96)` & `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` | `v4.96` / `v4.99` | Se trasladaron a [`planificador.html`](../planificador.html) (`#widget-time-blocking`, modales manual/solapamiento/sincronización, navegación Hoy/Mañana y vista mobile) + [`src/utils/time_blocking_logic.js`](../src/utils/time_blocking_logic.js) + [`src/utils/time_blocking_page.js`](../src/utils/time_blocking_page.js). Inicio ya no renderiza este módulo. |
+| `Time Blocking Diario en Inicio (v4.96)` & `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` | `v4.96` / `v4.100` | Se trasladaron a [`planificador.html`](../planificador.html) (`#widget-time-blocking`, modales manual/solapamiento/sincronización, navegación Hoy/Mañana, bandeja rápida 2 MINUTOS y pestañas móviles) + [`src/utils/time_blocking_logic.js`](../src/utils/time_blocking_logic.js) + [`src/utils/time_blocking_page.js`](../src/utils/time_blocking_page.js). Inicio ya no renderiza este módulo. |
 
 ---
 
@@ -20,8 +20,8 @@
 
 | Pantalla / Artefacto en Stitch | Versión | Implementación en código |
 |---|---|---|
-| `Time Blocking Diario en Inicio (v4.96)` — `dd3b3b628f034578879ee6669bd4f132` | `v4.96` / `v4.99` | [`planificador.html`](../planificador.html) (`#widget-time-blocking`, grilla desktop, bandeja filtrable y lista móvil) |
-| `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` — `71251b547e864fc7be357eb322053d23` | `v4.96` / `v4.99` | [`planificador.html`](../planificador.html) (`#modal-tb-manual`, `#modal-tb-solapamiento`, `#modal-tb-confirm-sync` y mini-timer) |
+| [`Time Blocking Diario en Inicio (v4.96)`](https://stitch.google.com/projects/702878091760301103?node-id=dd3b3b628f034578879ee6669bd4f132) | `v4.96` / `v4.100` | [`planificador.html`](../planificador.html) (`#widget-time-blocking`, grilla desktop, bandeja filtrable, bandeja rápida 2 MINUTOS con drag-and-drop/sincronización en lote, y vistas móviles Pendientes / 2 minutos / Grilla horaria) |
+| [`Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)`](https://stitch.google.com/projects/702878091760301103?node-id=71251b547e864fc7be357eb322053d23) | `v4.96` / `v4.100` | [`planificador.html`](../planificador.html) (`#modal-tb-manual`, `#modal-tb-solapamiento`, `#modal-tb-confirm-sync` y mini-timer) |
 
 ## 2. Agenda Personal (`agenda-personal.html`)
 
@@ -140,7 +140,7 @@
 | `Modal Guardrail Destructivo Compasivo` & `Retorno Seguro en Modales` | `v4.73`–`v4.83` | Modales de confirmación + Capa 2 en módulos |
 | `manifest.json`, `Recursos web.md`, Favicon & Apple Touch Icon | `v4.16` | `manifest.json`, `sw.js`, `grafica/` |
 | Documentos de referencia (`Auditoría UX`, `Guía UX Mensajes de Error`) | `v4.46` | Base de referencia en Stitch / `Documentacion/DESIGN.md` |
-| Variantes mobile de las 12 pantallas operativas | `v4.97` / `v4.99` | CSS responsive compartido en `src/styles/input.css` / `styles.css`, drawer lateral, bottom sheets y scroll táctil |
+| Variantes mobile de las 12 pantallas operativas | `v4.97` / `v4.100` | CSS responsive compartido en `src/styles/input.css` / `styles.css`, drawer lateral, bottom sheets y scroll táctil; Planificador suma pestañas Pendientes / 2 minutos / Grilla horaria y acciones rápidas |
 
 ---
 

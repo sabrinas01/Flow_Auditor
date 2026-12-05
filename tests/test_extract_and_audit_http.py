@@ -752,3 +752,32 @@ def test_completar_microtarea_2min_marca_hecha_e_incrementa_foco(monkeypatch):
     assert llamadas[1][2] == {"properties": {"⚡ Microtareas 2 min": {"number": 3}}}
 
 
+def test_completar_microtarea_2min_reintento_no_duplica_contador(monkeypatch):
+    llamadas = []
+
+    def fake_req(metodo, url, body, etiqueta):
+        llamadas.append((metodo, url, body, etiqueta))
+        return {"id": "ok"}
+
+    uuid_diario = "44444444-4444-4444-4444-444444444444"
+    uuid_foco = "55555555-5555-5555-5555-555555555555"
+    monkeypatch.setattr(extract_and_audit, "DB_FOCO_DIARIO", "db-foco-test")
+
+    with patch.object(extract_and_audit, "_ejecutar_request_notion", side_effect=fake_req), \
+         patch.object(extract_and_audit, "_consultar_pagina_notion_silencioso", side_effect=[
+             {"properties": {"Estado": {"status": {"name": "Hecha"}}}},
+             {"properties": {"⚡ Microtareas 2 min": {"number": 4}}},
+         ]):
+        extract_and_audit.completar_microtarea_2min({
+            "origen": "Diario",
+            "origen_id": uuid_diario,
+            "fecha": "2026-12-01",
+            "foco_page_id": uuid_foco,
+            "microtareas_2min": 4,
+        })
+
+    assert len(llamadas) == 1
+    assert llamadas[0][1].endswith(uuid_foco)
+    assert llamadas[0][2] == {"properties": {"⚡ Microtareas 2 min": {"number": 4}}}
+
+

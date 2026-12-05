@@ -3205,7 +3205,19 @@ def completar_microtarea_2min(datos):
         print(f"❌ [MICROTAREA 2 MIN]: no se encontró ID válido para '{origen}' ({origen_id}).")
         sys.exit(1)
 
+    pagina_origen = _consultar_pagina_notion_silencioso(target_id)
+    ya_completada = False
+    if not pagina_origen:
+        print(f"❌ [MICROTAREA 2 MIN]: no se pudo verificar el estado actual de '{origen}' ({target_id}).")
+        sys.exit(1)
+    props_origen = pagina_origen.get("properties") or {}
     if origen in ("Diario", "Varios", "Agenda"):
+        estado_origen = ((props_origen.get("Estado") or {}).get("status") or {}).get("name") or ""
+        ya_completada = "hech" in str(estado_origen).lower()
+    elif origen == "Meta" and meta_num in (1, 2, 3):
+        ya_completada = bool((props_origen.get(f"Hecha {meta_num}") or {}).get("checkbox"))
+
+    if origen in ("Diario", "Varios", "Agenda") and not ya_completada:
         _ejecutar_request_notion(
             "PATCH",
             f"https://api.notion.com/v1/pages/{target_id}",
@@ -3213,7 +3225,7 @@ def completar_microtarea_2min(datos):
             f"MICROTAREA 2MIN {origen.upper()}",
         )
         print(f"✅ [MICROTAREA 2 MIN]: '{origen}' ({target_id}) → 'Hecha'.")
-    elif origen == "Meta" and meta_num in (1, 2, 3):
+    elif origen == "Meta" and meta_num in (1, 2, 3) and not ya_completada:
         _ejecutar_request_notion(
             "PATCH",
             f"https://api.notion.com/v1/pages/{target_id}",
@@ -3221,6 +3233,8 @@ def completar_microtarea_2min(datos):
             "MICROTAREA 2MIN META",
         )
         print(f"✅ [MICROTAREA 2 MIN]: Meta 'Hecha {meta_num}' ({target_id}) → True.")
+    elif ya_completada:
+        print(f"ℹ️ [MICROTAREA 2 MIN]: '{origen}' ({target_id}) ya estaba completada.")
 
     if DB_FOCO_DIARIO:
         f_id = foco_page_id if _es_uuid_notion(foco_page_id) else ""
@@ -3239,7 +3253,8 @@ def completar_microtarea_2min(datos):
             if pg:
                 actual = int(((pg.get("properties") or {}).get("⚡ Microtareas 2 min") or {}).get("number") or 0)
 
-        nuevo_total = max(actual + 1, int(datos.get("microtareas_2min") or 0))
+        incremento = 0 if ya_completada else 1
+        nuevo_total = max(actual + incremento, int(datos.get("microtareas_2min") or 0))
         if f_id:
             _ejecutar_request_notion(
                 "PATCH",
