@@ -2,11 +2,12 @@
 // "app shell" para que el dashboard siga siendo usable (con el último dato
 // sincronizado) si el celular pierde conexión. Ver Documentacion/SRS.md
 // SRS-FR-M3-311 para el detalle de la estrategia de caché.
-const CACHE_NAME = "asistentesabry-shell-v26";
+const CACHE_NAME = "asistentesabry-shell-v27";
 
 const APP_SHELL = [
     "./",
     "./inicio.html",
+    "./planificador.html",
     "./recordatorios-diarios.html",
     "./recordatorios-varios.html",
     "./agenda-personal.html",

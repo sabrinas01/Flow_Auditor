@@ -8,12 +8,13 @@ const {
 } = require('../../src/utils/somatic_shell.js');
 
 describe('somatic_shell', () => {
-  test('expone los 11 módulos canónicos + Contras AI Studio en Command Palette', () => {
-    expect(MODULOS_NAVEGACION).toHaveLength(12);
+  test('expone los 12 módulos canónicos + Contras AI Studio en Command Palette', () => {
+    expect(MODULOS_NAVEGACION).toHaveLength(13);
     const hrefs = MODULOS_NAVEGACION.map((m) => m.href);
     expect(hrefs).toContain('inicio.html');
     expect(hrefs).toContain('salud.html');
     expect(hrefs).toContain('gestion-emocional.html');
+    expect(hrefs).toContain('planificador.html');
     expect(hrefs).toContain('https://contras.ai.studio/');
   });
 

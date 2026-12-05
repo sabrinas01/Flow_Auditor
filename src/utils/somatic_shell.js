@@ -33,6 +33,7 @@
   const MODULOS_NAVEGACION = [
     { titulo: "Inicio", desc: "Centro de control diario y ritmo biológico", href: "inicio.html", icon: "home" },
     { titulo: "Agenda personal", desc: "Eventos de hoy, mañana y ayer", href: "agenda-personal.html", icon: "calendar_month" },
+    { titulo: "Planificador", desc: "Time Blocking y bloques del día", href: "planificador.html", icon: "view_timeline" },
     { titulo: "Recordatorios diarios", desc: "Consistencia operativa y métricas", href: "recordatorios-diarios.html", icon: "alarm" },
     { titulo: "Recordatorios varios", desc: "Pendientes y backlog general", href: "recordatorios-varios.html", icon: "check_box" },
     { titulo: "Finanzas", desc: "Ingresos, egresos y proyección cuotas TC", href: "finanzas.html", icon: "account_balance_wallet" },

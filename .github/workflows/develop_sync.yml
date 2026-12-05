@@ -64,7 +64,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
 
           mkdir -p /tmp/dev_site
-          cp inicio.html index.html recordatorios-diarios.html recordatorios-varios.html agenda-personal.html finanzas.html salud.html ocio.html gestion-emocional.html relaciones-y-limites.html desarrollo-personal.html habitos-y-disciplina.html styles.css manifest.json sw.js /tmp/dev_site/
+          cp inicio.html index.html recordatorios-diarios.html recordatorios-varios.html agenda-personal.html planificador.html finanzas.html salud.html ocio.html gestion-emocional.html relaciones-y-limites.html desarrollo-personal.html habitos-y-disciplina.html styles.css manifest.json sw.js /tmp/dev_site/
           cp -r src grafica /tmp/dev_site/
 
           git fetch origin gh-pages || true
