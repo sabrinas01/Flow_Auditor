@@ -26,7 +26,7 @@ function extraerHrefsDelSidebar(archivo) {
 
 describe('Orden fijo del menú de navegación (SRS-FR-M3-312) y link a Recordatorios Varios (SRS-FR-M3-310)', () => {
   const ORDEN_ESPERADO = [
-    'inicio.html', 'agenda-personal.html', 'recordatorios-diarios.html', 'recordatorios-varios.html', 'finanzas.html', 'salud.html', 'ocio.html', 'gestion-emocional.html', 'relaciones-y-limites.html', 'desarrollo-personal.html', 'habitos-y-disciplina.html',
+    'inicio.html', 'agenda-personal.html', 'planificador.html', 'recordatorios-diarios.html', 'recordatorios-varios.html', 'finanzas.html', 'salud.html', 'ocio.html', 'gestion-emocional.html', 'relaciones-y-limites.html', 'desarrollo-personal.html', 'habitos-y-disciplina.html',
   ];
 
   test.each([
@@ -34,6 +34,7 @@ describe('Orden fijo del menú de navegación (SRS-FR-M3-312) y link a Recordato
     'recordatorios-varios.html',
     'agenda-personal.html',
     'inicio.html',
+    'planificador.html',
     'finanzas.html',
     'salud.html',
     'ocio.html',
@@ -41,7 +42,18 @@ describe('Orden fijo del menú de navegación (SRS-FR-M3-312) y link a Recordato
     'relaciones-y-limites.html',
     'desarrollo-personal.html',
     'habitos-y-disciplina.html',
-  ])('%s: Inicio, Agenda personal, Recordatorios diarios, Recordatorios varios, Finanzas, Salud, Ocio, Gestión emocional, Relaciones y límites, Desarrollo personal, Hábitos y disciplina', (pagina) => {
+  ])('%s: menú con Planificador en el orden fijo', (pagina) => {
     expect(extraerHrefsDelSidebar(pagina)).toEqual(ORDEN_ESPERADO);
+  });
+
+  test('Time Blocking vive en Planificador y ya no se renderiza en Inicio', () => {
+    const inicio = fs.readFileSync(path.join(RAIZ, 'inicio.html'), 'utf8');
+    const planificador = fs.readFileSync(path.join(RAIZ, 'planificador.html'), 'utf8');
+
+    expect(inicio).not.toContain('id="widget-time-blocking"');
+    expect(planificador).toContain('id="widget-time-blocking"');
+    expect(planificador).toContain('id="modal-tb-manual"');
+    expect(planificador).toContain('id="modal-tb-solapamiento"');
+    expect(planificador).toContain('src="./src/utils/time_blocking_page.js"');
   });
 });

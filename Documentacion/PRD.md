@@ -5,7 +5,7 @@
 * **Marca Asociada:** Sabri Studios
 * **Rol de Gobierno:** IT Functional Analyst (Sabrina) & Mentor Técnico de IA
 * **Estado:** Listo para Desarrollo (Base Lineal Validada)
-* **Versión:** 4.96
+* **Versión:** 4.99
 * **Zona Horaria de Referencia:** GMT -3 (San Juan, Argentina)
 
 ## 🎯 2. Visión General y Contexto
@@ -13,7 +13,7 @@
 Calcular la consistencia operativa diaria analizando tareas repetitivas en Notion, superando limitaciones visuales con un panel móvil estático optimizado, segmentado cronológicamente (Ayer, Hoy, Mañana), e incorporando un módulo de bienestar y diagnóstico técnico.
 
 ### 2.2. Modelo de Arquitectura Híbrida Desacoplada
-* **Backend Extractor (Python 3.10):** Daemon invisible (Windows) o asíncrono (GitHub Actions). Consulta **tres bases de Notion independientes** (Recordatorios Diarios, Recordatorios Varios y Agenda Personal - Eventos) y realiza inyección dinámica de datos (JSON) sobre los archivos `index.html`, `recordatorios-varios.html` y `agenda-personal.html` respectivamente, en el mismo ciclo horario.
+* **Backend Extractor (Python 3.10):** Daemon invisible (Windows) o asíncrono (GitHub Actions). Consulta las bases de Notion de los módulos y realiza inyección dinámica de datos (JSON) en sus frontends. `planificador.html` recibe Time Blocks, la bandeja de pendientes y el historial de Foco Diario; Recordatorios Diarios, Recordatorios Varios y Agenda Personal mantienen sus frontends e inyecciones independientes.
 * **Frontend Responsivo (HTML5/Tailwind/JS):** Alojado en GitHub Pages. Lógica matemática de cómputo en cliente.
 
 ## 👥 3. Personas y Usuarios
@@ -74,15 +74,14 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 * **Aislamiento de fallos:** la base se sincroniza en su propio paso aislado y no fatal, después de Recordatorios Varios — un fallo ahí nunca afecta a `index.html` ni a `recordatorios-varios.html`.
 
 ### 5.4. Navegación — Orden fijo del menú hamburguesa (v4.20)
-* El sidebar de las 4 páginas (`inicio.html`, `index.html`, `recordatorios-varios.html`, `agenda-personal.html`) lista sus ítems en el orden fijo: **Inicio, Agenda personal, Recordatorios diarios, Recordatorios varios**, reflejando la prioridad de uso diario confirmada por Sabrina (antes: Inicio, Recordatorios diarios, Recordatorios varios, Agenda personal).
-* `inicio.html` no incluye un ítem "Inicio" (es la página en la que ya se está), por lo que ahí el orden visible es Agenda personal, Recordatorios diarios, Recordatorios varios.
-* El ítem de la página actual conserva su resaltado visual ("activo") en su nueva posición. Ver `SRS.md` — `SRS-FR-M3-312`.
+* El sidebar de los 12 módulos operativos lista sus ítems en el orden fijo: **Inicio, Agenda personal, Planificador, Recordatorios diarios, Recordatorios varios, Finanzas, Salud, Ocio, Gestión emocional, Relaciones y límites, Desarrollo personal, Hábitos y disciplina**.
+* El ítem de la página actual conserva su resaltado visual ("activo"). `index.html` mantiene su redirección de aterrizaje a `inicio.html`. Ver `SRS.md` — `SRS-FR-M3-312` y `SRS-FR-M3-316`.
 
 ### 5.5. Progressive Web App (PWA) — infraestructura compartida (v4.16)
-* Las cuatro páginas (`inicio.html`, `index.html`, `recordatorios-varios.html`, `agenda-personal.html`) son instalables como app desde el navegador móvil (Android/Chrome: banner "Agregar a pantalla de inicio"; iOS/Safari: "Agregar a inicio" desde compartir).
+* Las páginas operativas, incluido `planificador.html`, son instalables como app desde el navegador móvil (Android/Chrome: banner "Agregar a pantalla de inicio"; iOS/Safari: "Agregar a inicio" desde compartir).
 * **`manifest.json`:** nombre, ícono, `display: standalone` (sin barra de navegador) y `theme_color`/`background_color` en `#0e0e0e`, alineado a la paleta Obsidiana del Brand Book.
 * **Ícono de la app:** generado a partir del logo existente (`grafica/logo 1-1 NF.png`) en los tamaños estándar (192px, 512px) más una variante *maskable* para que Android no recorte el ícono al aplicar su propia máscara de forma.
-* **`sw.js` (Service Worker):** cachea el "app shell" (HTML de las 4 páginas, CSS, íconos) para que el dashboard siga siendo usable — mostrando el último dato sincronizado — si el celular pierde conexión. Las páginas HTML priorizan red (para no mostrar métricas de Notion desactualizadas) y solo caen al caché sin conexión; los assets estáticos usan caché-primero con actualización en segundo plano.
+* **`sw.js` (Service Worker):** cachea el "app shell" (HTML de las páginas operativas, CSS, íconos) para que la aplicación siga siendo usable — mostrando el último dato sincronizado — si el celular pierde conexión. Las páginas HTML priorizan red (para no mostrar métricas de Notion desactualizadas) y solo caen al caché sin conexión; los assets estáticos usan caché-primero con actualización en segundo plano.
 * Se corrige además una inconsistencia de accesibilidad en `inicio.html`: tenía `user-scalable=no`/`maximum-scale=1.0` en el viewport, revirtiendo el fix de zoom móvil ya aplicado a `index.html` en v4.1 (ver `SRS.md` v4.1).
 
 ### 5.6. Inicio (`inicio.html`) — Accesos directos (nuevo v4.27)
@@ -90,12 +89,19 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
   * "¿Moviste tu cuerpo hoy o volviste caminando a casa?" → base de Notion `NOTION_DB_SESIONESEJERCICIO`.
 * Son links estáticos por ID de base (pedido explícito de Sabrina) — no hay datos inyectados por el backend para esta sección, no requiere sincronización.
 
+### 5.7. Planificador — Time Blocking Diario en Web y Mobile (v4.99)
+* Time Blocking vive en la página dedicada `planificador.html`; Inicio queda enfocado en el resumen diario y conserva sus widgets de Foco, bienestar y accesos directos.
+* En escritorio, Planificador muestra la grilla de 15 minutos de 00:00 a 23:45, la bandeja filtrable y las acciones existentes. Los modales permiten crear bloques manuales, resolver solapamientos y confirmar sincronizaciones vinculadas.
+* En móvil, los bloques programados se presentan como tarjetas ordenadas por hora con su estado y acciones reales de completar, quitar y reintentar sincronización. Los indicadores de foco continuo y bloques completados se calculan con los datos del día seleccionado.
+* Las tareas pendientes pueden asignarse a una hora desde un formulario que conserva su origen y sincronización; la grilla horaria completa queda disponible mediante un control de alternancia.
+* Se conserva el selector funcional **Hoy / Mañana**; no se agrega **Ayer** porque el módulo no recibe datos históricos para la bandeja. La navegación del Planificador usa el shell compartido y no agrega una barra inferior.
+
 ## 🔒 6. Requerimientos No Funcionales
 * **Seguridad:** `.env` local, tokens inyectados como secretos.
 * **Rendimiento:** Daemon < 2% CPU, < 50MB RAM.
 * **Sincronización:** Automática cada 1 hora.
 * **Performance Web:** Carga < 1.5s en 4G/5G.
-* **Instalabilidad (PWA):** Manifest + Service Worker + set de íconos válidos en las 4 páginas del sitio, permitiendo instalación como app y uso con el último dato sincronizado sin conexión (§5.5).
+* **Instalabilidad (PWA):** Manifest + Service Worker + set de íconos válidos en las páginas operativas, permitiendo instalación como app y uso con el último dato sincronizado sin conexión (§5.5).
 
 ## 🚫 7. Fuera de Alcance
 * Escritura o modificación en Notion en general (Lectura/Auditoría). **Única excepción (nueva v4.34):** el botón "Crear tarea" de Agenda Personal (§5.3), que únicamente **crea** páginas nuevas en la base de Eventos — no edita ni borra páginas existentes, y ningún otro módulo (Recordatorios Diarios, Recordatorios Varios) tiene una función equivalente.
@@ -111,6 +117,9 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 
 | Versión | Fecha | Descripción del cambio |
 | :--- | :--- | :--- |
+| **v4.99** *(Actual)* | Diciembre 2026 | **Planificador dedicado para Time Blocking:** el widget, sus modales y su lógica se trasladan desde Inicio a `planificador.html`; el sidebar y Command Palette incorporan Planificador, la sincronización de Notion actualiza la nueva ruta y la experiencia web/mobile existente se conserva. Ver `SRS.md` v4.99. |
+| **v4.98** | Diciembre 2026 | **Time Blocking adaptable a Web y Mobile:** escritorio conserva la grilla de día completo; móvil muestra bloques reales en tarjetas, indicadores calculados desde el día seleccionado, acciones de bloque y asignación horaria de pendientes, con alternancia a la grilla de 15 minutos. El selector sigue siendo Hoy/Mañana porque no hay extracción histórica para Ayer. Ver `SRS.md` v4.98. |
+| **v4.97** | Diciembre 2026 | **Implementación móvil de las pantallas Stitch en los 11 módulos:** el shell compartido y las pantallas de Inicio, Agenda, Recordatorios, Finanzas, Salud, Ocio, Gestión Emocional, Relaciones, Desarrollo Personal y Hábitos aplican viewport adaptativo, sidebar lateral fuera de foco, grids en una columna o compactos, áreas táctiles de al menos 44 px, tablas horizontales controladas y modales como bottom sheets con `safe-area-inset`. Ver `SRS.md` v4.97. |
 | **v3.3** | Julio 2026 | Baseline oficial sincronizada con SRS v3.3 (ver `SRS.md` para el detalle técnico completo). |
 | **v3.4** | Agosto 2026 | Se formaliza la gobernanza de documentación versionada: cada cambio funcional debe actualizar PRD, SRS e Historias de Usuario (Notion) en el mismo PR, reforzado por el gate de CI `docs_sync_check.yml` (ver `SRS.md` — `SRS-FR-M2-205` — y `CLAUDE.md`). |
 | **v3.5** | Agosto 2026 | Se implementa la Sección IV (§5) — "Vista previa de mañana" — que estaba especificada pero nunca renderizada en `index.html`. Alcance reducido a título/estado (sin completadas/consistencia ni colapsar/expandir), ver `SRS.md` v3.5 para el detalle. |
@@ -152,7 +161,7 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 | **v4.88** | Noviembre 2026 | **Inicio interactivo (S.T.O.P. + Ciclo), Calendario Somático + Heatmap 52 semanas y Limpieza visual:** `inicio.html` incorpora modales directos para `Caja S.T.O.P.` (`#modal-stop-inicio` con respirador 4-4-4) y `Registrar Síntoma / Ajustar Fase` (`#modal-ciclo-inicio` conectado a `Salud_Ciclo_Sabry`), además de `Vista Calendario` mensual + Drawer + `Panorama Anual 52 semanas` colapsable y sub-filtro por Tipo de Meta en `#modal-historial-foco`. Limpieza visual (*declutter*) en `inicio.html`, `recordatorios-diarios.html` y `agenda-personal.html`. Ver `SRS.md` v4.88. |
 | **v4.87** | Noviembre 2026 | **Foco & Intención Diaria conectado a Notion (`🎯 Foco & Intención Diaria`, `inicio.html`):** se crea la BD en Notion (1 fila por día) asociada a la fase y día del ciclo menstrual, con edición en borrador local y guardado en Notion (`guardar_foco_diario`) al presionar Guardar, intención obligatoria (1–120 chars) + presets fijos, hasta 3 prioridades opcionales con etiquetas fijas (`Meta física`, `Meta mental`, `Meta social/espiritual`), limpieza directa y modal `Historial de Focos por Fase del Ciclo`. Además se quita el badge `Sincronizado con Notion BD: Salud_Ciclo_Sabry` de `inicio.html`. Ver `SRS.md` v4.87. |
 | **v4.86** | Noviembre 2026 | **Pantallas Stitch pendientes — Detalle de Evento en Agenda (`agenda-personal.html`), Foco & Intención Diaria en Inicio (`inicio.html`) y Estados de Vacío Compasivos (`dom_render.js`):** se implementa `#modal-detalle-evento` en `agenda-personal.html` (checklist operativo por evento en `localStorage`, duplicar, posponer +30 min y completar en Notion), el bloque + modal `#modal-foco-diario` en `inicio.html` (intención 120 caracteres con presets, 3 prioridades no negociables, disponibilidad somática y Modo Focus Somático) y mensajes compasivos enriquecidos en vacíos de Agenda y Recordatorios. Ver `SRS.md` v4.86. |
-| **v4.96** *(Actual)* | Noviembre 2026 | **Sistema de Time Blocking Diario en Inicio (`inicio.html`, `time_blocking_logic.js`, `extract_and_audit.py`):** grilla de 00:00 a 23:45-00:00 en bloques de 15 min con scroll automático a la hora actual, línea en vivo, navegación Ayer/Hoy/Mañana, bandeja de cards filtrable (Recordatorios diarios sin empezar, Varios, Eventos sin hora, 3 Metas del día) marcadas como `✓ En grilla`, eventos de Agenda con hora precolocados y movibles en Notion, bloques manuales con presets (`Dormir`, `Descanso`, `Almuerzo`, `Cena`, `Actividad no planeada`), redimensionado superior/inferior, modal de aviso que permite solapamientos, completado directo y alerta somática si hay > 2 hs seguidas sin pausa. Nueva BD Notion `⏱️ Time Blocks` (`NOTION_DB_TIME_BLOCKS`). Ver `SRS.md` v4.96. |
+| **v4.96** | Noviembre 2026 | **Sistema de Time Blocking Diario en Inicio (`inicio.html`, `time_blocking_logic.js`, `extract_and_audit.py`):** grilla de 00:00 a 23:45-00:00 en bloques de 15 min con scroll automático a la hora actual, línea en vivo, navegación Hoy/Mañana, bandeja de cards filtrable (Recordatorios diarios sin empezar, Varios, Eventos sin hora, 3 Metas del día) marcadas como `✓ En grilla`, eventos de Agenda con hora precolocados y movibles en Notion, bloques manuales con presets (`Dormir`, `Descanso`, `Almuerzo`, `Cena`, `Actividad no planeada`), redimensionado superior/inferior, modal de aviso que permite solapamientos, completado directo y alerta somática si hay > 2 hs seguidas sin pausa. Nueva BD Notion `⏱️ Time Blocks` (`NOTION_DB_TIME_BLOCKS`). Ver `SRS.md` v4.96. |
 | **v4.95** | Noviembre 2026 | **Vinculación bidireccional Ejercicio Práctico ↔ Hábitos (`desarrollo-personal.html`, `habitos-y-disciplina.html`, `extract_and_audit.py`):** relación `DUAL` en Notion (`Hábito vinculado` ↔ `Ejercicio práctico`). En `Paso 2` de `🏋️ Ejercicio práctico` permite elegir un hábito existente o marcar *"Crear también en Hábitos para trackear"* (con título y frecuencia definidos y categoría elegida). Si se desvincula o elimina el ejercicio, el hábito permanece en `🔥 Hábitos y Disciplina` como histórico. Ver `SRS.md` v4.95. |
 | **v4.94** | Noviembre 2026 | **Pantallas Stitch v4.92–v4.94 implementadas (`salud.html`, `habitos-y-disciplina.html`, `desarrollo-personal.html`):** (1) Modal guiado de Energía en `salud.html` (`v4.92`) con selector visual Curva/Factor, slider obligatorio desde `25%`, fase actual preseleccionada, chips en Factor y detección de duplicados (`registro numero X`); (2) Check rápido `Hecho` idempotente en `habitos-y-disciplina.html` (`v4.93`) con contador `X/Y hechos hoy`, reordenamiento al final, `Historial fechas` en Notion, Matriz de 52 semanas real y Congelación Compasiva persistente; (3) Wizard 2 pasos (`max-w-2xl`) en `desarrollo-personal.html` (`v4.94`) con campos condicionales por tipo, slider de avance y `+ Nuevo recurso`. Ver `SRS.md` v4.94. |
 | **v4.72** | Noviembre 2026 | **Red de accesos cruzados entre Inicio, Salud y Gestión emocional:** `inicio.html` (Widget Somático) enlaza directo a `salud.html#sec-cuerpo` y `gestion-emocional.html`; `salud.html` enlaza a `inicio.html` y `gestion-emocional.html`; `gestion-emocional.html` enlaza a `inicio.html` y `salud.html#sec-cuerpo`. Ver `SRS.md` v4.72. |

@@ -441,7 +441,7 @@ def auditar_consistencia_tripartita():
         print(f"⚠️ [FOCO DIARIO]: error inesperado al sincronizar ({e}), se omite.")
 
     try:
-        sincronizar_time_blocks()
+        sincronizar_time_blocks(timestamps, app_version)
     except Exception as e:
         print(f"⚠️ [TIME BLOCKS]: error inesperado al sincronizar ({e}), se omite.")
 
@@ -2701,10 +2701,10 @@ def _select_propiedad(prop):
 
 
 def sincronizar_foco_diario():
-    """Inyecta el historial de 🎯 Foco & Intención Diaria en inicio.html."""
-    ini_path = BASE_DIR / "inicio.html"
-    if not ini_path.exists():
-        print("ℹ️ [FOCO DIARIO]: inicio.html no encontrado, se omite.")
+    """Inyecta el historial de 🎯 Foco & Intención Diaria en Inicio y Planificador."""
+    frontend_paths = (BASE_DIR / "inicio.html", BASE_DIR / "planificador.html")
+    if not any(path.exists() for path in frontend_paths):
+        print("ℹ️ [FOCO DIARIO]: no se encontraron los frontends, se omite.")
         return
     if not DB_FOCO_DIARIO:
         print("ℹ️ [FOCO DIARIO]: NOTION_DB_FOCO_DIARIO no configurada, se omite sync.")
@@ -2745,18 +2745,22 @@ def sincronizar_foco_diario():
         })
 
     historial.sort(key=lambda r: r.get("fecha") or "", reverse=True)
-    with open(ini_path, "r", encoding="utf-8") as f_ini:
-        ini_content = f_ini.read()
     json_hist = json.dumps(historial, ensure_ascii=False).replace("</", "<\\/")
-    ini_content = re.sub(
-        r"const\s+inicioFocoHistorial\s*=\s*\[.*?\]\s*;",
-        lambda _m, jv=json_hist: f"const inicioFocoHistorial = {jv};",
-        ini_content,
-        flags=re.DOTALL,
-    )
-    with open(ini_path, "w", encoding="utf-8") as f_ini:
-        f_ini.write(ini_content)
-    print(f"✅ Frontend inicio.html (Foco Diario: {len(historial)} registros) sincronizado.")
+    for frontend_path in frontend_paths:
+        if not frontend_path.exists():
+            print(f"ℹ️ [FOCO DIARIO]: {frontend_path.name} no encontrado, se omite.")
+            continue
+        with open(frontend_path, "r", encoding="utf-8") as frontend_file:
+            html_content = frontend_file.read()
+        html_content = re.sub(
+            r"const\s+inicioFocoHistorial\s*=\s*\[.*?\]\s*;",
+            lambda _m, jv=json_hist: f"const inicioFocoHistorial = {jv};",
+            html_content,
+            flags=re.DOTALL,
+        )
+        with open(frontend_path, "w", encoding="utf-8") as frontend_file:
+            frontend_file.write(html_content)
+        print(f"✅ Frontend {frontend_path.name} (Foco Diario: {len(historial)} registros) sincronizado.")
 
 
 def _construir_propiedades_foco_diario(datos):
@@ -2832,12 +2836,18 @@ def _extraer_constante_json_html(html_path, nombre_const, default):
         return default
     try:
         txt = html_path.read_text(encoding="utf-8")
-        m = re.search(rf"const\s+{re.escape(nombre_const)}\s*=\s*(\[.*?\]|\{{.*?\}})\s*;", txt, flags=re.DOTALL)
-        if not m:
-            return default
-        return json.loads(m.group(1).replace("<\\/", "</"))
-    except Exception:
+    except OSError:
         return default
+    m = re.search(rf"const\s+{re.escape(nombre_const)}\s*=\s*", txt)
+    if not m:
+        return default
+    try:
+        value, end = json.JSONDecoder().raw_decode(txt, m.end())
+    except json.JSONDecodeError:
+        return default
+    if not txt[end:].lstrip().startswith(";"):
+        return default
+    return value
 
 
 _TB_ORIGEN_RELACION = {
@@ -2926,11 +2936,16 @@ def _consultar_pagina_notion_silencioso(page_id):
     return None
 
 
-def sincronizar_time_blocks():
-    """Inyecta registros de ⏱️ Time Blocks y la bandeja de cards del día en inicio.html."""
-    ini_path = BASE_DIR / "inicio.html"
-    if not ini_path.exists():
+def sincronizar_time_blocks(timestamps=None, app_version=None):
+    """Inyecta Time Blocks y la bandeja diaria en planificador.html."""
+    planificador_path = BASE_DIR / "planificador.html"
+    if not planificador_path.exists():
+        print("ℹ️ [TIME BLOCKS]: planificador.html no encontrado, se omite.")
         return
+    if timestamps is None:
+        timestamps = calcular_timestamps_sincronizacion(datetime.now(timezone.utc))
+    if app_version is None:
+        app_version = obtener_version_actual()
 
     diarios_hoy = [
         t for t in _extraer_constante_json_html(BASE_DIR / "recordatorios-diarios.html", "tareasDiariasHoy", [])
@@ -2946,7 +2961,7 @@ def sincronizar_time_blocks():
 
     # Mapa rápido de estados conocidos desde Foco Diario (Metas)
     cache_foco = {}
-    for item in _extraer_constante_json_html(ini_path, "inicioFocoHistorial", []):
+    for item in _extraer_constante_json_html(planificador_path, "inicioFocoHistorial", []):
         if isinstance(item, dict) and item.get("fecha"):
             cache_foco[str(item["fecha"])[:10]] = item
 
@@ -3028,9 +3043,10 @@ def sincronizar_time_blocks():
                 "nota": "".join(t.get("plain_text", "") for t in (pr.get("Nota") or {}).get("rich_text", [])),
             })
 
-    with open(ini_path, "r", encoding="utf-8") as f_ini:
-        ini_content = f_ini.read()
+    with open(planificador_path, "r", encoding="utf-8") as f_planificador:
+        ini_content = f_planificador.read()
 
+    ini_content = _inyectar_timestamps_y_version(ini_content, timestamps, app_version)
     json_blocks = json.dumps(blocks, ensure_ascii=False).replace("</", "<\\/")
     ini_content = re.sub(
         r"const\s+inicioTimeBlocks\s*=\s*\[.*?\]\s*;",
@@ -3045,9 +3061,9 @@ def sincronizar_time_blocks():
         ini_content,
         flags=re.DOTALL,
     )
-    with open(ini_path, "w", encoding="utf-8") as f_ini:
-        f_ini.write(ini_content)
-    print(f"✅ Frontend inicio.html (Time Blocks: {len(blocks)} bloques) sincronizado.")
+    with open(planificador_path, "w", encoding="utf-8") as f_planificador:
+        f_planificador.write(ini_content)
+    print(f"✅ Frontend planificador.html (Time Blocks: {len(blocks)} bloques) sincronizado.")
 
 
 def _construir_propiedades_time_block(datos):

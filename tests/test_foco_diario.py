@@ -1,5 +1,4 @@
 import json
-import re
 from pathlib import Path
 
 import extract_and_audit as eaa
@@ -31,10 +30,13 @@ def test_construir_propiedades_foco_diario_usa_hecha_y_fallback_hecho():
     assert props["Etiqueta 3"]["select"] is None
 
 
-def test_sincronizar_foco_diario_inyecta_historial_en_inicio(tmp_path, monkeypatch):
+def test_sincronizar_foco_diario_inyecta_historial_en_inicio_y_planificador(tmp_path, monkeypatch):
     inicio_src = Path(__file__).resolve().parent.parent / "inicio.html"
+    planificador_src = Path(__file__).resolve().parent.parent / "planificador.html"
     tmp_inicio = tmp_path / "inicio.html"
+    tmp_planificador = tmp_path / "planificador.html"
     tmp_inicio.write_text(inicio_src.read_text(encoding="utf-8"), encoding="utf-8")
+    tmp_planificador.write_text(planificador_src.read_text(encoding="utf-8"), encoding="utf-8")
 
     monkeypatch.setattr(eaa, "BASE_DIR", tmp_path)
     monkeypatch.setattr(eaa, "DB_FOCO_DIARIO", "db-foco-test")
@@ -70,15 +72,13 @@ def test_sincronizar_foco_diario_inyecta_historial_en_inicio(tmp_path, monkeypat
 
     eaa.sincronizar_foco_diario()
 
-    contenido = tmp_inicio.read_text(encoding="utf-8")
-    match = re.search(r"const\s+inicioFocoHistorial\s*=\s*(\[.*?\])\s*;", contenido, flags=re.DOTALL)
-    assert match is not None
-    historial = json.loads(match.group(1))
-    assert len(historial) == 1
-    assert historial[0]["fecha"] == "2026-12-01"
-    assert historial[0]["intencion"] == "Elegir la calma"
-    assert historial[0]["prioridades"][0] == {
-        "texto": "Entrenar movilidad",
-        "tag": "Meta física",
-        "hecha": True,
-    }
+    for frontend in (tmp_inicio, tmp_planificador):
+        historial = eaa._extraer_constante_json_html(frontend, "inicioFocoHistorial", [])
+        assert len(historial) == 1
+        assert historial[0]["fecha"] == "2026-12-01"
+        assert historial[0]["intencion"] == "Elegir la calma"
+        assert historial[0]["prioridades"][0] == {
+            "texto": "Entrenar movilidad",
+            "tag": "Meta física",
+            "hecha": True,
+        }

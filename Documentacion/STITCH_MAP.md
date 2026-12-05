@@ -12,9 +12,16 @@
 | `Modal Edición de Foco Diario - Inicio` | `v4.86` | `inicio.html` (`#widget-foco-inicio`, `#modal-foco-diario`) |
 | `Definir Foco & Intención Diaria (v4.87 - ABM & Notion)` | `v4.87` | `inicio.html` + `extract_and_audit.py` (`guardar_foco_diario`) |
 | `Historial de Focos por Fase del Ciclo (v4.87)` | `v4.87` | `inicio.html` (`#modal-historial-foco`, `inicioFocoHistorial`) |
-| `Time Blocking Diario en Inicio (v4.96)` & `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` | `v4.96` | `inicio.html` (`#widget-time-blocking`) + `src/utils/time_blocking_logic.js` |
+| `Time Blocking Diario en Inicio (v4.96)` & `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` | `v4.96` / `v4.99` | Se trasladaron a [`planificador.html`](../planificador.html) (`#widget-time-blocking`, modales manual/solapamiento/sincronización, navegación Hoy/Mañana y vista mobile) + [`src/utils/time_blocking_logic.js`](../src/utils/time_blocking_logic.js) + [`src/utils/time_blocking_page.js`](../src/utils/time_blocking_page.js). Inicio ya no renderiza este módulo. |
 
 ---
+
+## 1.1. Planificador (`planificador.html`)
+
+| Pantalla / Artefacto en Stitch | Versión | Implementación en código |
+|---|---|---|
+| `Time Blocking Diario en Inicio (v4.96)` — `dd3b3b628f034578879ee6669bd4f132` | `v4.96` / `v4.99` | [`planificador.html`](../planificador.html) (`#widget-time-blocking`, grilla desktop, bandeja filtrable y lista móvil) |
+| `Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)` — `71251b547e864fc7be357eb322053d23` | `v4.96` / `v4.99` | [`planificador.html`](../planificador.html) (`#modal-tb-manual`, `#modal-tb-solapamiento`, `#modal-tb-confirm-sync` y mini-timer) |
 
 ## 2. Agenda Personal (`agenda-personal.html`)
 
@@ -126,10 +133,33 @@
 | `Modal Atajos de Teclado & Modo Focus` | `v4.62` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-modal-atajos`) |
 | `Centro de Notificaciones Somáticas & Feed de Actividad` | `v4.64` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-drawer-notifs`) |
 | `Centro de Notificaciones Somáticas - Zero Inbox Somático (Todo en Calma)` | `v4.75` | `src/utils/somatic_shell.js` (`_iniciarBoxBreathing`) |
-| `Alerta Somática: 2h+ sin Pausa en Planificador (Toast + Drawer + Registro Emocional Notion)` | `v4.97` | `src/utils/somatic_shell.js` (`#ss-toast-pausa`, `sincronizarAlertaSinPausa`, `_guardarRegistroEmocionalPausa`) + `src/utils/time_blocking_logic.js` (`evaluarAlertaSinPausaDetallada`) + `inicio.html` |
+| `Alerta Somática: 2h+ sin Pausa en Planificador (Toast + Drawer + Registro Emocional Notion)` | `v4.97` | `src/utils/somatic_shell.js` (`#ss-toast-pausa`, `sincronizarAlertaSinPausa`, `_guardarRegistroEmocionalPausa`) + `src/utils/time_blocking_logic.js` (`evaluarAlertaSinPausaDetallada`) + `planificador.html` |
 | `Modal Configuración y Preferencias de Alertas Somáticas` | `v4.75` / `v4.97` | `src/utils/somatic_shell.js` (`#ss-modal-prefs`, Blindaje Nocturno `01:30–06:00 AM`) |
 | `Centro de Exportación de Reportes Clínicos y Financieros` | `v4.62` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-modal-exportar`) |
 | `Modo de Resguardo Offline / Notion Sync Fallback` | `v4.62` / `v4.75` | `src/utils/somatic_shell.js` (`#ss-offline-banner`) |
 | `Modal Guardrail Destructivo Compasivo` & `Retorno Seguro en Modales` | `v4.73`–`v4.83` | Modales de confirmación + Capa 2 en módulos |
 | `manifest.json`, `Recursos web.md`, Favicon & Apple Touch Icon | `v4.16` | `manifest.json`, `sw.js`, `grafica/` |
 | Documentos de referencia (`Auditoría UX`, `Guía UX Mensajes de Error`) | `v4.46` | Base de referencia en Stitch / `Documentacion/DESIGN.md` |
+| Variantes mobile de las 12 pantallas operativas | `v4.97` / `v4.99` | CSS responsive compartido en `src/styles/input.css` / `styles.css`, drawer lateral, bottom sheets y scroll táctil |
+
+---
+
+## 12. Exportación revisada de pantallas Stitch
+
+Revisión visual realizada el `2026-12-04`. La carpeta [`stitch_export/`](../stitch_export/) contiene las capturas y los HTML exportados; al compararlos con el código vigente se conserva esta trazabilidad.
+
+| # | Artefacto revisado | Observación visual | Implementación vigente |
+|---|---|---|---|
+| 1 | [`Bienvenida-Sabri.png`](../stitch_export/screenshots/Bienvenida-Sabri.png) / [`Bienvenida-Sabri.html`](../stitch_export/html/Bienvenida-Sabri.html) | Estado vacío de bienvenida, fondo oscuro y acceso principal destacado. Usa la marca anterior `Bitácora IT` en metadatos/artefactos exportados. | [`inicio.html`](../inicio.html): conserva el estado de bienvenida con “Bienvenida Sabry”, navegación lateral y widgets operativos vigentes. |
+| 2 | [`Dashboard-Refinado.png`](../stitch_export/screenshots/Dashboard-Refinado.png) / [`Dashboard-Refinado.html`](../stitch_export/html/Dashboard-Refinado.html) | Dashboard principal con tarjetas de bitácoras, tareas planificadas, métricas de consistencia y advertencia somática. Exportación heredada con nomenclatura `Bitácora IT`. | [`inicio.html`](../inicio.html): conserva widgets vivos de foco, bienestar y accesos; Time Blocking vive en [`planificador.html`](../planificador.html). |
+| 3 | [`Agenda-Personal.png`](../stitch_export/screenshots/Agenda-Personal.png) / [`Agenda-Personal.html`](../stitch_export/html/Agenda-Personal.html) | Agenda con eventos, mañana y sección de recordatorios. | [`agenda-personal.html`](../agenda-personal.html): incluye la grilla operativa, creación/edición de eventos y modal de detalle seleccionado vigente. |
+| 4 | [`Tareas-Planificadas.png`](../stitch_export/screenshots/Tareas-Planificadas.png) / [`Tareas-Planificadas.html`](../stitch_export/html/Tareas-Planificadas.html) | Vista de tarjetas de progreso y tareas planificadas sin menú lateral desplegado. | [`planificador.html`](../planificador.html): sección `#widget-time-blocking` con vista Hoy/Mañana, métricas móviles y alternancia entre lista y grilla completa. |
+| 5 | [`Tareas-Planificadas-Menu-Desplegado.png`](../stitch_export/screenshots/Tareas-Planificadas-Menu-Desplegado.png) / [`Tareas-Planificadas-Menu-Desplegado.html`](../stitch_export/html/Tareas-Planificadas-Menu-Desplegado.html) | Estado de tareas planificadas con menú lateral activo y opción “Planificador” resaltada. | [`planificador.html`](../planificador.html) + shell transversal vigente: navegación lateral compartida y estado activo del módulo. |
+| 6 | [`Menu-Navegacion.png`](../stitch_export/screenshots/Menu-Navegacion.png) / [`Menu-Navegacion.html`](../stitch_export/html/Menu-Navegacion.html) | Navegación lateral contra dashboard vacío: logo, usuario y enlaces principales. | [`src/utils/somatic_shell.js`](../src/utils/somatic_shell.js): mantiene el shell compartido, navegación de módulos y acción de menú responsiva. |
+| 7 | [`Menu-Desplegado.png`](../stitch_export/screenshots/Menu-Desplegado.png) / [`Menu-Desplegado.html`](../stitch_export/html/Menu-Desplegado.html) | Estado desplegado sobre bienvenida, con dashboard personal, agenda personal y botón de configuración. | [`inicio.html`](../inicio.html) + [`src/utils/somatic_shell.js`](../src/utils/somatic_shell.js): navegación vigente y preferencias somáticas centralizadas. |
+
+### Regla de vigencia
+
+- Las exportaciones anteriores al cambio de marca o sin correspondencia funcional se consideran **referencias visuales**, no copias exactas obligatorias.
+- El código vigente, los IDs de componentes y [`Documentacion/DESIGN.md`](DESIGN.md) mandan sobre variaciones menores de Stitch.
+- Ante una discrepancia funcional o de alcance, verificar el código antes de reemplazar lo documentado en este mapa.
