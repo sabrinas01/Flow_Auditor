@@ -262,22 +262,34 @@ function buildFocoProps(datos) {
 }
 
 const TB_ORIGEN_REL = {
-  Diario: "Recordatorio diario",
-  Varios: "Recordatorio vario",
-  Agenda: "Evento agenda",
-  Meta: "Foco diario",
+  Diario: "📌 Recordatorio diario",
+  Varios: "📝 Recordatorio varios",
+  Agenda: "📅 Evento / Recordatorio único",
+  Meta: "🎯 Meta (Foco diario)",
 };
 
 async function resolverTargetTimeBlock(env, origen, origenId, fecha, focoPageId, fetchFn) {
   const oid = String(origenId || "").trim();
   if (origen === "Meta") {
-    const m = /^meta-(\d)/.exec(oid);
-    const metaNum = m ? parseInt(m[1], 10) : null;
+    let metaNum = null;
+    let fechaMeta = fecha;
+    if (oid.startsWith("meta:")) {
+      const partes = oid.split(":");
+      if (partes[1]) fechaMeta = partes[1];
+      if (partes.length >= 3) {
+        const parsed = parseInt(partes[2], 10);
+        if (!Number.isNaN(parsed)) metaNum = parsed + 1;
+      }
+    } else {
+      const m = /^meta-(\d)/.exec(oid);
+      if (m) metaNum = parseInt(m[1], 10);
+    }
     if (esUuidNotion(focoPageId)) return { targetId: focoPageId, metaNum };
-    if (env.NOTION_DB_FOCO_DIARIO && fecha) {
-      const focos = await queryAllPages(env, env.NOTION_DB_FOCO_DIARIO, { filter: { property: "Fecha", date: { equals: fecha } }, paginar: false }, fetchFn);
+    if (env.NOTION_DB_FOCO_DIARIO && fechaMeta) {
+      const focos = await queryAllPages(env, env.NOTION_DB_FOCO_DIARIO, { filter: { property: "Fecha", date: { equals: fechaMeta.slice(0, 10) } }, paginar: false }, fetchFn);
       if (focos[0]?.id) return { targetId: focos[0].id, metaNum };
     }
+    if (esUuidNotion(oid)) return { targetId: oid, metaNum: null };
     return { targetId: "", metaNum };
   }
   return { targetId: esUuidNotion(oid) ? oid : "", metaNum: null };
@@ -700,15 +712,44 @@ export async function ejecutarAccionNotion(env, accion, datos = {}, fetchFn = fe
       const pr = page.properties || {};
       let yaCompletada = false;
       if (["Diario", "Varios", "Agenda"].includes(origen)) {
-        const est = pr.Estado?.status?.name || "";
+        const est = pr.Estado?.status?.name || pr.Estado?.select?.name || "";
         yaCompletada = String(est).toLowerCase().includes("hech");
         if (!yaCompletada) {
-          await notionFetch(env, `/pages/${targetId}`, "PATCH", { properties: { Estado: { status: { name: "Hecha" } } } }, fetchFn);
+          const propPatch = pr.Estado?.type === "select" ? { select: { name: "Hecha" } } : { status: { name: "Hecha" } };
+          await notionFetch(env, `/pages/${targetId}`, "PATCH", { properties: { Estado: propPatch } }, fetchFn);
         }
       } else if (origen === "Meta" && [1, 2, 3].includes(metaNum)) {
         yaCompletada = Boolean(pr[`Hecha ${metaNum}`]?.checkbox);
         if (!yaCompletada) {
           await notionFetch(env, `/pages/${targetId}`, "PATCH", { properties: { [`Hecha ${metaNum}`]: { checkbox: true } } }, fetchFn);
+        }
+      }
+      if (env.NOTION_DB_FOCO_DIARIO) {
+        let fId = esUuidNotion(datos.foco_page_id) ? datos.foco_page_id : "";
+        let actual = 0;
+        if (!fId) {
+          const focos = await queryAllPages(env, env.NOTION_DB_FOCO_DIARIO, { filter: { property: "Fecha", date: { equals: fecha.slice(0, 10) } }, paginar: false }, fetchFn);
+          if (focos[0]) {
+            fId = focos[0].id;
+            actual = Number(focos[0].properties?.["⚡ Microtareas 2 min"]?.number || 0);
+          }
+        } else {
+          const fPg = await notionFetch(env, `/pages/${fId}`, "GET", null, fetchFn).catch(() => null);
+          if (fPg) actual = Number(fPg.properties?.["⚡ Microtareas 2 min"]?.number || 0);
+        }
+        const inc = yaCompletada ? 0 : 1;
+        const nuevoTotal = Math.max(actual + inc, parseInt(datos.microtareas_2min || 0, 10) || 0);
+        if (fId) {
+          await notionFetch(env, `/pages/${fId}`, "PATCH", { properties: { "⚡ Microtareas 2 min": { number: nuevoTotal } } }, fetchFn);
+        } else {
+          await notionFetch(env, "/pages", "POST", {
+            parent: { database_id: env.NOTION_DB_FOCO_DIARIO },
+            properties: {
+              "Intención": { title: [{ text: { content: "Microtareas 2 min" } }] },
+              Fecha: { date: { start: fecha.slice(0, 10) } },
+              "⚡ Microtareas 2 min": { number: nuevoTotal },
+            },
+          }, fetchFn);
         }
       }
       return { ok: true, id: targetId, accion };

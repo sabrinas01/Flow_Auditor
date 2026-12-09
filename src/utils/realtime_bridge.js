@@ -108,7 +108,10 @@
           }
         }
       }
-      if (modulo === "planificador" && typeof root.renderizarTimeBlocking === "function") root.renderizarTimeBlocking();
+      if (modulo === "planificador") {
+        if (typeof root._cargarBloquesLocalTB === "function") root._cargarBloquesLocalTB();
+        if (typeof root.renderizarTimeBlocking === "function") root.renderizarTimeBlocking();
+      }
     } catch (_e) {}
   }
 

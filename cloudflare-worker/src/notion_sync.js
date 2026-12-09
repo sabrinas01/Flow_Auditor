@@ -665,12 +665,23 @@ async function syncPlanificador(env, fetchFn) {
     if (it?.id) itemPorId.set(it.id, it);
   });
 
+  const TB_REL_PROPS = {
+    Diario: "📌 Recordatorio diario",
+    Varios: "📝 Recordatorio varios",
+    Agenda: "📅 Evento / Recordatorio único",
+    Meta: "🎯 Meta (Foco diario)",
+  };
+
   const inicioTimeBlocks = tbRaw.map((p) => {
     const pr = p.properties || {};
-    const origenId = richText(pr["Origen ID"]);
+    const origen = selectName(pr.Origen);
+    const relProp = TB_REL_PROPS[origen];
+    const relId = relProp ? (pr[relProp]?.relation?.[0]?.id || "") : "";
+    const origenId = richText(pr["Origen ID"]) || relId;
     let completado = Boolean(pr.Completado?.checkbox);
-    if (origenId && itemPorId.has(origenId)) {
-      completado = _esItemCompletado(itemPorId.get(origenId));
+    const lookupId = relId || origenId;
+    if (lookupId && itemPorId.has(lookupId)) {
+      completado = _esItemCompletado(itemPorId.get(lookupId));
     }
     return {
       id: p.id,
@@ -679,7 +690,7 @@ async function syncPlanificador(env, fetchFn) {
       inicio_min: pr["Inicio min"]?.number ?? 0,
       fin_min: pr["Fin min"]?.number ?? 60,
       completado,
-      origen: selectName(pr.Origen),
+      origen,
       origen_id: origenId,
       nota: richText(pr.Nota),
       estado_anterior: richText(pr["Estado anterior"]),

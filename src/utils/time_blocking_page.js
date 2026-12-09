@@ -123,6 +123,25 @@ function _cargarBloquesLocalTB() {
     } catch (_e) {}
     _tbBloquesLocales = resultado;
     _cargarSyncBackupTB();
+    if (_tbSyncBackup.length > 0 && base.length > 0) {
+        const antes = _tbSyncBackup.length;
+        _tbSyncBackup = _tbSyncBackup.filter((bk) => {
+            const p = bk.payload || {};
+            const remoto = base.find((r) =>
+                (bk.blockId && r.id === bk.blockId) ||
+                (p.origen_id && r.origen_id === p.origen_id && (!p.fecha || r.fecha === p.fecha)) ||
+                (p.titulo && r.titulo === p.titulo && (!p.fecha || r.fecha === p.fecha))
+            );
+            if (!remoto) return true;
+            if (typeof p.completado === "boolean" && Boolean(remoto.completado) === p.completado) {
+                return false;
+            }
+            return true;
+        });
+        if (_tbSyncBackup.length !== antes) {
+            _guardarSyncBackupTB();
+        }
+    }
 }
 
 function _guardarCacheLocalTB(item, eliminado = false) {
