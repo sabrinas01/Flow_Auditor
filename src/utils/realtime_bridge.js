@@ -116,8 +116,11 @@
           payload.datos || {},
           payload.accion
         );
+        if (_ultimoResultadoWrite.ok || _ultimoResultadoWrite.queued) {
+          return new Response(null, { status: 204 });
+        }
         return new Response(JSON.stringify(_ultimoResultadoWrite), {
-          status: _ultimoResultadoWrite.ok ? 200 : (_ultimoResultadoWrite.status || 500),
+          status: _ultimoResultadoWrite.status || 500,
           headers: { "Content-Type": "application/json" },
         });
       }
