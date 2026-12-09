@@ -178,14 +178,19 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
   const completadosIds = new Set((bloquesDia || []).filter((b) => b.completado && b.origen_id).map((b) => b.origen_id));
   const _estaHecha = (item, oid) => {
     if (oid && completadosIds.has(oid)) return true;
-    const est = (item && item.estado ? String(item.estado) : "").toLowerCase();
+    if (item && (item.grupo_estado === "complete" || item.tipo_estado === "complete")) return true;
+    const est = (item && item.estado ? String(item.estado) : "").toLowerCase().trim();
     return (
-      (item && item.tipo_estado === "complete") ||
       est.includes("hech") ||
       est.includes("finaliz") ||
       est.includes("complet") ||
       est.includes("no necesari") ||
-      est.includes("cancel")
+      est.includes("cancel") ||
+      est.includes("fallid") ||
+      est.includes("vencid") ||
+      est === "asisti" ||
+      est === "asistí" ||
+      est.includes("sin asistir")
     );
   };
   const cards = [];

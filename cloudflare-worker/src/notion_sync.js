@@ -427,24 +427,62 @@ async function syncHabitosDisciplina(env, fetchFn) {
   };
 }
 
+function extraerGrupoCompleteDeSchema(schema, propName = "Estado") {
+  const st = schema?.[propName]?.status;
+  const ids = new Set();
+  const names = new Set();
+  if (!st) return { ids, names };
+  const groups = Array.isArray(st.groups) ? st.groups : [];
+  const options = Array.isArray(st.options) ? st.options : [];
+  groups.forEach((g) => {
+    const gName = String(g?.name || "").toLowerCase();
+    if (gName === "complete" || gName.includes("complet")) {
+      (g.option_ids || []).forEach((id) => ids.add(id));
+    }
+  });
+  options.forEach((opt) => {
+    if (ids.has(opt.id) && opt.name) {
+      names.add(String(opt.name).toLowerCase().trim());
+    }
+  });
+  return { ids, names };
+}
+
+function esPropiedadEnGrupoComplete(propEstado, completeInfo) {
+  const stObj = propEstado?.status;
+  if (stObj) {
+    if (stObj.id && completeInfo?.ids?.has(stObj.id)) return true;
+    const nm = String(stObj.name || "").toLowerCase().trim();
+    if (nm && completeInfo?.names?.has(nm)) return true;
+  }
+  const texto = String(stObj?.name || propEstado?.select?.name || "").toLowerCase().trim();
+  return _esEstadoFinalizado(texto);
+}
+
 async function syncAgendaPersonal(env, fetchFn) {
   const hoy = hoyArgentinaIso();
   const ayer = offsetDiaIso(hoy, -1);
   const manana = offsetDiaIso(hoy, 1);
-  const evRaw = await queryAllPages(env, env.NOTION_DB_EVENTOS, {
-    filter: {
-      and: [
-        { property: "Fecha", date: { on_or_after: ayer } },
-        { property: "Fecha", date: { on_or_before: manana } },
-      ],
-    },
-  }, fetchFn);
+  const [evRaw, sch] = await Promise.all([
+    queryAllPages(env, env.NOTION_DB_EVENTOS, {
+      filter: {
+        and: [
+          { property: "Fecha", date: { on_or_after: ayer } },
+          { property: "Fecha", date: { on_or_before: manana } },
+        ],
+      },
+    }, fetchFn),
+    getDatabaseSchema(env, env.NOTION_DB_EVENTOS, fetchFn),
+  ]);
+  const comp = extraerGrupoCompleteDeSchema(sch, "Estado");
   const mapEv = (p) => {
     const pr = p.properties || {};
+    const esComp = esPropiedadEnGrupoComplete(pr.Estado, comp);
     return {
       id: p.id,
       nombre: titleText(pr.Nombre, "Evento"),
       estado: statusName(pr.Estado, "Sin empezar"),
+      grupo_estado: esComp ? "complete" : "active",
       fecha_inicio: dateStart(pr.Fecha, ""),
       fecha_fin: dateEnd(pr.Fecha, ""),
       tipo_tarea: selectName(pr["Tipo de tarea"]),
@@ -452,7 +490,7 @@ async function syncAgendaPersonal(env, fetchFn) {
       descripcion: richText(pr["Descripción"]),
     };
   };
-  const all = evRaw.map(mapEv);
+  const all = evRaw.map(mapEv).filter((e) => e.grupo_estado !== "complete");
   return {
     agendaEventosAyer: all.filter((e) => (e.fecha_inicio || "").slice(0, 10) === ayer),
     agendaEventosHoy: all.filter((e) => (e.fecha_inicio || "").slice(0, 10) === hoy),
@@ -461,23 +499,34 @@ async function syncAgendaPersonal(env, fetchFn) {
 }
 
 async function syncRecordatoriosVarios(env, fetchFn) {
+  const hoy = hoyArgentinaIso();
+  const ayer = offsetDiaIso(hoy, -1);
+  const manana = offsetDiaIso(hoy, 1);
   const [raw, sch] = await Promise.all([
     queryAllPages(env, env.NOTION_DB_RECORDATORIOS_VARIOS, {}, fetchFn),
     getDatabaseSchema(env, env.NOTION_DB_RECORDATORIOS_VARIOS, fetchFn),
   ]);
+  const comp = extraerGrupoCompleteDeSchema(sch, "Estado");
   const items = raw.map((p) => {
     const pr = p.properties || {};
     const titleKey = Object.keys(pr).find((k) => pr[k]?.type === "title") || "Nombre";
+    const esComp = esPropiedadEnGrupoComplete(pr.Estado, comp);
     return {
       id: p.id,
       nombre: titleText(pr[titleKey], "Recordatorio"),
       estado: statusName(pr.Estado) || selectName(pr.Estado, "Sin empezar"),
+      grupo_estado: esComp ? "complete" : "active",
       fecha: dateStart(pr.Fecha),
       consistencia: formulaVal(pr.Consistencia),
     };
   });
+  const activos = items.filter((v) => v.grupo_estado !== "complete");
   return {
     recordatoriosVarios: items,
+    recordatoriosVariosAyer: activos.filter((v) => (v.fecha || "").slice(0, 10) === ayer),
+    recordatoriosVariosHoy: activos.filter((v) => (v.fecha || "").slice(0, 10) === hoy),
+    recordatoriosVariosManana: activos.filter((v) => (v.fecha || "").slice(0, 10) === manana),
+    recordatoriosVariosSinFecha: activos.filter((v) => !v.fecha),
     opcionesEstadoVarios: opcionesDeSchema(sch, "Estado", "status", ["Sin empezar", "En progreso", "Hecha", "⏭️ No necesaria"]),
   };
 }
@@ -499,16 +548,19 @@ async function syncRecordatoriosDiarios(env, fetchFn) {
   ]);
   const estProp = sch?.Estado || {};
   const tipoEstado = estProp.type === "select" ? "select" : "status";
+  const comp = extraerGrupoCompleteDeSchema(sch, "Estado");
   const recordatoriosDiariosEstados = opcionesDeSchema(sch, "Estado", tipoEstado, ["Sin empezar", "En ejecución", "Hecha", "⏭️ No necesaria"]);
 
   const mapTask = (p) => {
     const pr = p.properties || {};
     const titleKey = Object.keys(pr).find((k) => pr[k]?.type === "title") || "Name";
+    const esComp = esPropiedadEnGrupoComplete(pr.Estado, comp);
     return {
       id: p.id,
       nombre: titleText(pr[titleKey], "Tarea"),
       estado: statusName(pr.Estado) || selectName(pr.Estado, "Sin empezar"),
       tipo_estado: pr.Estado?.type || tipoEstado,
+      grupo_estado: esComp ? "complete" : "active",
       fecha: (dateStart(pr.Fecha, "") || "").slice(0, 10),
       consistencia: formulaVal(pr.Consistencia),
     };
@@ -566,14 +618,25 @@ async function syncInicio(env, fetchFn) {
 }
 
 function _esEstadoFinalizado(estado) {
-  const est = String(estado || "").toLowerCase();
+  const est = String(estado || "").toLowerCase().trim();
   return (
     est.includes("hech") ||
     est.includes("finaliz") ||
     est.includes("complet") ||
     est.includes("no necesari") ||
-    est.includes("cancel")
+    est.includes("cancel") ||
+    est.includes("fallid") ||
+    est.includes("vencid") ||
+    est === "asisti" ||
+    est === "asistí" ||
+    est.includes("sin asistir")
   );
+}
+
+function _esItemCompletado(it) {
+  if (!it) return false;
+  if (it.grupo_estado === "complete" || it.tipo_estado === "complete") return true;
+  return _esEstadoFinalizado(it.estado);
 }
 
 async function syncPlanificador(env, fetchFn) {
@@ -592,22 +655,22 @@ async function syncPlanificador(env, fetchFn) {
     syncAgendaPersonal(env, fetchFn),
   ]);
 
-  const estadoPorId = new Map();
+  const itemPorId = new Map();
   [
     ...(diariosData.tareasDiariasHoy || []),
     ...(variosData.recordatoriosVarios || []),
     ...(agendaData.agendaEventosHoy || []),
     ...(agendaData.agendaEventosManana || []),
   ].forEach((it) => {
-    if (it?.id) estadoPorId.set(it.id, it.estado || "");
+    if (it?.id) itemPorId.set(it.id, it);
   });
 
   const inicioTimeBlocks = tbRaw.map((p) => {
     const pr = p.properties || {};
     const origenId = richText(pr["Origen ID"]);
     let completado = Boolean(pr.Completado?.checkbox);
-    if (origenId && estadoPorId.has(origenId)) {
-      completado = _esEstadoFinalizado(estadoPorId.get(origenId));
+    if (origenId && itemPorId.has(origenId)) {
+      completado = _esItemCompletado(itemPorId.get(origenId));
     }
     return {
       id: p.id,
@@ -623,7 +686,7 @@ async function syncPlanificador(env, fetchFn) {
     };
   });
 
-  const todosVarios = (variosData.recordatoriosVarios || []).filter((v) => !_esEstadoFinalizado(v.estado));
+  const todosVarios = (variosData.recordatoriosVarios || []).filter((v) => !_esItemCompletado(v));
   const mapAgendaTray = (ev) => ({
     ...ev,
     inicio: ev.fecha_inicio || "",
@@ -631,11 +694,11 @@ async function syncPlanificador(env, fetchFn) {
   });
 
   const inicioTrayData = {
-    diariosHoy: (diariosData.tareasDiariasHoy || []).filter((t) => !_esEstadoFinalizado(t.estado)),
+    diariosHoy: (diariosData.tareasDiariasHoy || []).filter((t) => !_esItemCompletado(t)),
     variosHoy: todosVarios.filter((v) => (v.fecha || "").slice(0, 10) === hoy),
     variosSinFecha: todosVarios.filter((v) => !v.fecha),
-    agendaHoy: (agendaData.agendaEventosHoy || []).filter((e) => !_esEstadoFinalizado(e.estado)).map(mapAgendaTray),
-    agendaManana: (agendaData.agendaEventosManana || []).filter((e) => !_esEstadoFinalizado(e.estado)).map(mapAgendaTray),
+    agendaHoy: (agendaData.agendaEventosHoy || []).filter((e) => !_esItemCompletado(e)).map(mapAgendaTray),
+    agendaManana: (agendaData.agendaEventosManana || []).filter((e) => !_esItemCompletado(e)).map(mapAgendaTray),
   };
 
   return {
