@@ -1,7 +1,8 @@
-# 📑 ESPECIFICACIÓN DE REQUISITOS DE SOFTWARE (SRS)
+ mensaje
+ # 📑 ESPECIFICACIÓN DE REQUISITOS DE SOFTWARE (SRS)
 ## Proyecto: AsistenteSabry
 **Módulo:** Auditoría de Productividad, Recordatorios Diarios y Recordatorios Varios  
-**Versión:** 4.101 (Notion en Tiempo Real con Cloudflare Workers, Google Auth y PIN 6 dígitos)
+**Versión:** 4.102 (Alineación Stitch: Planificador 2 min, Pestañas en Finanzas y UX Diarios/Agenda)
 **Estado:** Validado para Desarrollo y QA  
 **Autor:** IT Functional Analyst (Sabrina)  
 **Fecha de Emisión:** Julio 2026  
@@ -12,6 +13,7 @@
 
 | Versión | Fecha | Autor | Descripción del Cambio / Hito Técnico |
 | :--- | :--- | :--- | :--- |
+| **v4.102** | Diciembre 2026 | Sabrina Sanso | **Alineación Stitch en Planificador, Finanzas, Recordatorios Diarios y Agenda Personal (`planificador.html`, `time_blocking_page.js`, `finanzas.html`, `recordatorios-diarios.html`, `agenda-personal.html`):** Planificador suma sincronización individual `sync Notion` por tarjeta en `2 MINUTOS`, dropzone superior, eyebrow `PLANIFICACIÓN SOMÁTICA · BLOQUES DE TIEMPO`, contraste WCAG AA `#08080a` en primarios `#ff5f52` y estilo esmeralda `Completado` en grilla. Finanzas se divide en 3 pestañas (`Resumen y Movimientos`, `Presupuesto Mensual` por categoría con topes en `localStorage` y `Proyección Cuotas TC`). Recordatorios Diarios suma estado vacío compasivo cuando quedan 0 pendientes hoy y Agenda Personal incorpora indicadores y atajos `Esc` / `Ctrl + ↵` en modales. |
 | **v4.101** | Diciembre 2026 | Sabrina Sanso | **Lectura y Escritura en Tiempo Real sobre Notion (`cloudflare-worker/`, `src/utils/realtime_*.js`, `src/utils/auth_shell.js`):** API en Cloudflare Workers + KV con entornos `develop` y `production` separados, manteniendo GitHub Pages y el cron horario de GitHub Actions como respaldo. Incorpora pantalla de acceso con Google Identity Services (email autorizado) + PIN de 6 dígitos no trivial hasheado con PBKDF2-SHA256 (máx. 3 intentos fallidos, recuperación vía Google, cambio de PIN logueada, registro de dispositivos y sesiones de 24 hs), perfil interactivo en sidebar, indicador de sincronización con cola offline y detalle de errores, y filtrado del grupo `Complete` de Notion en la bandeja de cards del Planificador. |
 | **v4.100** | Diciembre 2026 | Sabrina Sanso | **Bandeja rápida 2 MINUTOS en Planificador (`planificador.html`, `time_blocking_page.js`, `time_blocking_logic.js`):** se agrega una cola por día para tareas pendientes no programadas, con drag-and-drop en escritorio y acceso directo móvil; las vistas móviles quedan como Pendientes / 2 minutos / Grilla horaria. La finalización local puede sincronizarse en lote con Notion, con respaldo y reintentos idempotentes para no duplicar el contador de Foco Diario. Se conserva Hoy/Mañana sin Ayer. |
 | **v4.99** | Diciembre 2026 | Sabrina Sanso | **Planificador dedicado para Time Blocking (`planificador.html`):** el widget, sus modales y su lógica se trasladan fuera de `inicio.html`; el sidebar y Command Palette incorporan Planificador; `extract_and_audit.py` inyecta Time Blocks, bandeja, historial de Foco Diario y telemetría en la ruta nueva. Se conserva la experiencia responsive web/mobile y el vínculo de Agenda Personal con Notion. `SRS-FR-M5-518` se conserva como trazabilidad del origen v4.96; `SRS-FR-M3-317` define la ubicación y el comportamiento actuales. |

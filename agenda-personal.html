@@ -279,8 +279,14 @@
                     <button id="ct-btn-eliminar" type="button" onclick="confirmarEliminarDesdeModal()" class="hidden bg-[#ff5f52]/15 hover:bg-[#ff5f52]/25 text-[#ff5f52] font-semibold text-[14px] px-4 py-3 rounded-xl transition-all" title="Mandar a la papelera">
                         <span class="material-symbols-outlined text-[18px] align-middle">delete</span>
                     </button>
-                    <button type="button" onclick="cerrarModalCrearTarea()" class="flex-1 bg-[#1c1c1f] hover:bg-[#232326] text-white font-semibold text-[14px] py-3 rounded-xl transition-all">Cancelar</button>
-                    <button id="ct-btn-guardar" type="submit" class="flex-1 bg-primary-container hover:bg-primary-container/90 text-on-primary-container font-bold text-[14px] py-3 rounded-xl transition-all active:scale-95">Guardar</button>
+                    <button type="button" onclick="cerrarModalCrearTarea()" class="flex-1 bg-[#1c1c1f] hover:bg-[#232326] text-white font-semibold text-[14px] py-3 rounded-xl transition-all inline-flex items-center justify-center gap-1.5">
+                        <span>Cancelar</span>
+                        <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-[#a1a1aa]">Esc</kbd>
+                    </button>
+                    <button id="ct-btn-guardar" type="submit" class="flex-1 bg-primary-container hover:bg-primary-container/90 text-[#08080a] font-bold text-[14px] py-3 rounded-xl transition-all active:scale-95 inline-flex items-center justify-center gap-1.5">
+                        <span>Guardar</span>
+                        <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono text-[#08080a]">Ctrl + ↵</kbd>
+                    </button>
                 </div>
 
                 <button type="button" onclick="cambiarTokenCrearTarea()" class="w-full text-center text-[11px] text-[#8e8e93] hover:text-white transition-colors pt-1">
@@ -303,8 +309,14 @@
                 ¿Deseas mandar esta tarea a la papelera de Notion?
             </p>
             <div class="flex gap-3 pt-1">
-                <button type="button" onclick="cerrarModalPapelera()" class="flex-1 bg-[#1c1c1f] hover:bg-[#232326] text-white font-semibold text-[14px] py-2.5 rounded-xl transition-all">Cancelar</button>
-                <button type="button" onclick="ejecutarEnvioPapelera()" class="flex-1 bg-[#ff5f52] hover:bg-[#ff5f52]/90 text-white font-bold text-[14px] py-2.5 rounded-xl transition-all active:scale-95">Sí, eliminar</button>
+                <button type="button" onclick="cerrarModalPapelera()" class="flex-1 bg-[#1c1c1f] hover:bg-[#232326] text-white font-semibold text-[14px] py-2.5 rounded-xl transition-all inline-flex items-center justify-center gap-1.5">
+                    <span>Cancelar</span>
+                    <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-[#a1a1aa]">Esc</kbd>
+                </button>
+                <button type="button" onclick="ejecutarEnvioPapelera()" class="flex-1 bg-[#ff5f52] hover:bg-[#ff5f52]/90 text-[#08080a] font-bold text-[14px] py-2.5 rounded-xl transition-all active:scale-95 inline-flex items-center justify-center gap-1.5">
+                    <span>Sí, eliminar</span>
+                    <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono text-[#08080a]">Ctrl + ↵</kbd>
+                </button>
             </div>
         </div>
     </div>
@@ -402,6 +414,7 @@
                     <button type="button" onclick="completarEventoDesdeDetalle()" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#83da85] hover:bg-[#83da85]/90 text-[#00390e] text-xs font-extrabold inline-flex items-center gap-1.5 transition-all active:scale-95">
                         <span class="material-symbols-outlined text-[16px]">check</span>
                         <span>Marcar como Completado</span>
+                        <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-mono text-[#00390e]">Ctrl + ↵</kbd>
                     </button>
                 </div>
             </div>
@@ -983,6 +996,27 @@
             modal.classList.remove("flex");
             _detalleEventoTarget = null;
         }
+
+        document.addEventListener("keydown", (ev) => {
+            const mPap = document.getElementById("modal-confirmar-papelera");
+            const mCrear = document.getElementById("modal-crear-tarea");
+            const mDet = document.getElementById("modal-detalle-evento");
+            if (ev.key === "Escape") {
+                if (mPap && !mPap.classList.contains("hidden")) { cerrarModalPapelera(); return; }
+                if (mCrear && !mCrear.classList.contains("hidden")) { cerrarModalCrearTarea(); return; }
+                if (mDet && !mDet.classList.contains("hidden")) { cerrarModalDetalleEvento(); return; }
+            }
+            if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+                if (mPap && !mPap.classList.contains("hidden")) { ev.preventDefault(); ejecutarEnvioPapelera(); return; }
+                if (mCrear && !mCrear.classList.contains("hidden")) {
+                    ev.preventDefault();
+                    const form = document.getElementById("form-crear-tarea");
+                    if (form && !form.classList.contains("hidden")) form.requestSubmit();
+                    return;
+                }
+                if (mDet && !mDet.classList.contains("hidden")) { ev.preventDefault(); completarEventoDesdeDetalle(); }
+            }
+        });
 
         function agregarItemChecklistDetalle() {
             if (!_detalleEventoTarget) return;

@@ -1,11 +1,11 @@
-# Product Requirements Document (PRD) — AsistenteSabry
+ me sale este# Product Requirements Document (PRD) — AsistenteSabry
 
 ## 📌 1. Información General del Producto
 * **Nombre:** AsistenteSabry
 * **Marca Asociada:** Sabri Studios
 * **Rol de Gobierno:** IT Functional Analyst (Sabrina) & Mentor Técnico de IA
 * **Estado:** Listo para Desarrollo (Base Lineal Validada)
-* **Versión:** 4.101
+* **Versión:** 4.102
 * **Zona Horaria de Referencia:** GMT -3 (San Juan, Argentina)
 
 ## 🎯 2. Visión General y Contexto
@@ -118,7 +118,8 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 
 | Versión | Fecha | Descripción del cambio |
 | :--- | :--- | :--- |
-| **v4.101** *(Actual)* | Diciembre 2026 | **Lectura/Escritura en Tiempo Real en Notion vía Cloudflare Workers + Google Auth + PIN 6 dígitos:** se incorpora API serverless gratuita en Cloudflare Workers + KV (`develop` y `production`), manteniendo GitHub Pages y el cron horario como respaldo. Incluye acceso exclusivo con cuenta Google autorizada + PIN de 6 dígitos no trivial recuperable (sesión 24 hs, bloqueo al 3.º intento fallido, registro/revocación de dispositivos y cambio de PIN desde el perfil del sidebar), caché local por módulo, cola offline de pendientes con detalle de error y reintento automático, y exclusión en la bandeja del Planificador de toda tarea cuyo estado pertenezca al grupo `Complete` de Notion. Ver `SRS.md` v4.101. |
+| **v4.102** *(Actual)* | Diciembre 2026 | **Alineación Stitch en Planificador, Finanzas, Recordatorios Diarios y Agenda Personal:** (1) Planificador unifica UI Obsidian/WCAG AA (`PLANIFICACIÓN SOMÁTICA · BLOQUES DE TIEMPO`, contraste `#08080a` sobre `#ff5f52`, bloques completados en esmeralda y botón individual `sync Notion` por tarjeta en `2 MINUTOS`); (2) Finanzas se organiza en 3 pestañas interactivas (`Resumen y Movimientos`, `Presupuesto Mensual` por categoría con topes locales y `Proyección Cuotas TC`); (4) Recordatorios Diarios incorpora estado vacío compasivo (`Sin tareas pendientes por ahora ✨`) y Agenda Personal suma hints y atajos `Esc` / `Ctrl + ↵` en sus modales. Ver `SRS.md` v4.102. |
+| **v4.101** | Diciembre 2026 | **Lectura/Escritura en Tiempo Real en Notion vía Cloudflare Workers + Google Auth + PIN 6 dígitos:** se incorpora API serverless gratuita en Cloudflare Workers + KV (`develop` y `production`), manteniendo GitHub Pages y el cron horario como respaldo. Incluye acceso exclusivo con cuenta Google autorizada + PIN de 6 dígitos no trivial recuperable (sesión 24 hs, bloqueo al 3.º intento fallido, registro/revocación de dispositivos y cambio de PIN desde el perfil del sidebar), caché local por módulo, cola offline de pendientes con detalle de error y reintento automático, y exclusión en la bandeja del Planificador de toda tarea cuyo estado pertenezca al grupo `Complete` de Notion. Ver `SRS.md` v4.101. |
 | **v4.100** | Diciembre 2026 | **Bandeja rápida 2 MINUTOS en Planificador:** escritorio permite separar tareas pendientes no programadas y sincronizar en lote las resueltas; móvil incorpora las vistas Pendientes / 2 minutos / Grilla horaria. La persistencia por día y los reintentos protegen la cola y el contador de duplicados. Ver `SRS.md` v4.100. |
 | **v4.99** | Diciembre 2026 | **Planificador dedicado para Time Blocking:** el widget, sus modales y su lógica se trasladan desde Inicio a `planificador.html`; el sidebar y Command Palette incorporan Planificador, la sincronización de Notion actualiza la nueva ruta y la experiencia web/mobile existente se conserva. Ver `SRS.md` v4.99. |
 | **v4.98** | Diciembre 2026 | **Time Blocking adaptable a Web y Mobile:** escritorio conserva la grilla de día completo; móvil muestra bloques reales en tarjetas, indicadores calculados desde el día seleccionado, acciones de bloque y asignación horaria de pendientes, con alternancia a la grilla de 15 minutos. El selector sigue siendo Hoy/Mañana porque no hay extracción histórica para Ayer. Ver `SRS.md` v4.98. |

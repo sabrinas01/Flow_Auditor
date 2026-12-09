@@ -160,17 +160,20 @@
             <section id="widget-time-blocking" data-mobile-view="pendientes" class="glass-card rounded-2xl p-5 sm:p-7 border-l-4 border-l-[#ff5f52] space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <p class="text-[11px] font-label-caps text-[#ffb4aa] tracking-widest uppercase">PLANIFICADOR DIARIO</p>
+                        <p class="inline-flex items-center gap-1.5 text-[11px] font-label-caps text-[#ffb961] tracking-widest uppercase">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#ffb961]"></span>
+                            <span>PLANIFICACIÓN SOMÁTICA · BLOQUES DE TIEMPO</span>
+                        </p>
                         <h1 class="mt-1 text-xl sm:text-2xl font-headline-md font-extrabold text-white">Time Blocking Diario</h1>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="inline-flex items-center rounded-xl bg-[#18181d] border border-white/[0.08] p-1 gap-1">
-                            <button id="tb-btn-hoy" type="button" onclick="cambiarDiaTimeBlock(0)" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff5f52] text-[#410002] transition-all">Hoy</button>
+                        <div class="inline-flex items-center rounded-xl bg-[#18181f] border border-white/[0.08] p-1 gap-1">
+                            <button id="tb-btn-hoy" type="button" onclick="cambiarDiaTimeBlock(0)" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff5f52] text-[#08080a] transition-all">Hoy</button>
                             <button id="tb-btn-manana" type="button" onclick="cambiarDiaTimeBlock(1)" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all">Mañana →</button>
                         </div>
-                        <button type="button" onclick="abrirModalBloqueManual(redondearSlot15(new Date().getHours()*60 + new Date().getMinutes(), false))" class="px-3.5 py-2 rounded-xl bg-[#18181d] hover:bg-[#232326] border border-white/[0.1] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all">
-                            <span class="material-symbols-outlined text-[16px] text-[#ffb961]">add</span>
-                            <span>Bloque manual</span>
+                        <button type="button" onclick="abrirModalBloqueManual(redondearSlot15(new Date().getHours()*60 + new Date().getMinutes(), false))" class="px-3.5 py-2 rounded-xl bg-[#ff5f52] hover:brightness-105 text-[#08080a] text-xs font-extrabold inline-flex items-center gap-1.5 transition-all">
+                            <span class="material-symbols-outlined text-[16px]">add</span>
+                            <span>Nuevo bloque manual</span>
                         </button>
                     </div>
                 </div>
@@ -205,7 +208,7 @@
                 </div>
 
                 <div id="tb-mobile-tabs" class="hidden grid-cols-3 gap-1 rounded-xl bg-[#111115] border border-white/[0.08] p-1" role="tablist" aria-label="Vistas del planificador">
-                    <button id="tb-mobile-tab-pendientes" type="button" role="tab" aria-selected="true" aria-controls="tb-inbox-panel" tabindex="0" onclick="cambiarVistaMovilTB('pendientes')" onkeydown="manejarTeclasVistaMovilTB(event)" class="min-h-[44px] rounded-lg px-2 text-[11px] font-bold bg-[#ff5f52] text-[#410002]">Pendientes</button>
+                    <button id="tb-mobile-tab-pendientes" type="button" role="tab" aria-selected="true" aria-controls="tb-inbox-panel" tabindex="0" onclick="cambiarVistaMovilTB('pendientes')" onkeydown="manejarTeclasVistaMovilTB(event)" class="min-h-[44px] rounded-lg px-2 text-[11px] font-bold bg-[#ff5f52] text-[#08080a]">Pendientes</button>
                     <button id="tb-mobile-tab-2min" type="button" role="tab" aria-selected="false" aria-controls="tb-2min-panel" tabindex="-1" onclick="cambiarVistaMovilTB('2min')" onkeydown="manejarTeclasVistaMovilTB(event)" class="min-h-[44px] rounded-lg px-2 text-[11px] font-bold text-[#a1a1aa]">2 minutos</button>
                     <button id="tb-mobile-tab-grilla" type="button" role="tab" aria-selected="false" aria-controls="tb-schedule-panel" tabindex="-1" onclick="cambiarVistaMovilTB('grilla')" onkeydown="manejarTeclasVistaMovilTB(event)" class="min-h-[44px] rounded-lg px-2 text-[11px] font-bold text-[#a1a1aa]">Grilla horaria</button>
                 </div>
@@ -226,22 +229,30 @@
                             <div id="tb-bandeja-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-1 flex-1"></div>
                         </div>
 
-                        <section id="tb-2min-panel" role="tabpanel" aria-labelledby="tb-mobile-tab-2min tb-2min-heading" tabindex="0" class="rounded-2xl bg-[#18181d] border border-white/[0.06] p-4 space-y-3">
+                        <section id="tb-2min-panel" role="tabpanel" aria-labelledby="tb-mobile-tab-2min tb-2min-heading" tabindex="0" class="rounded-2xl bg-[#111115] border border-white/[0.08] p-5 shadow-md space-y-4">
                             <div class="flex items-center justify-between gap-2">
-                                <div>
-                                    <p class="text-[10px] font-label-caps text-[#ffb961] tracking-widest uppercase">Bandeja rápida</p>
-                                    <h3 id="tb-2min-heading" class="text-sm font-extrabold text-white">2 MINUTOS</h3>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="material-symbols-outlined text-[17px] text-[#ffb961]">bolt</span>
+                                    <h3 id="tb-2min-heading" class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#a1a1aa]">2 MINUTOS</h3>
                                 </div>
-                                <span id="tb-2min-queued-count" class="px-2 py-1 rounded-full text-[10px] font-bold bg-[#ffb961]/15 text-[#ffb961]">0 tareas</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-medium text-[#83da85]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#83da85]"></span> Notion
+                                    </span>
+                                    <span id="tb-2min-queued-count" class="px-2.5 py-0.5 rounded-full bg-[#18181f] border border-white/10 text-[#f2f2f7] text-xs font-bold">0</span>
+                                </div>
                             </div>
-                            <div id="tb-2min-list" class="space-y-2 max-h-64 overflow-y-auto pr-1" aria-live="polite"></div>
-                            <div id="tb-2min-drop-target" class="min-h-[104px] rounded-xl border border-dashed border-[#5a413d] bg-[#111115]/70 flex flex-col items-center justify-center gap-1.5 px-4 py-5 text-center transition-colors" ondragover="event.preventDefault(); this.classList.add('border-[#ff5f52]', 'bg-[#ff5f52]/10')" ondragleave="this.classList.remove('border-[#ff5f52]', 'bg-[#ff5f52]/10')" ondrop="manejarDrop2MinTB(event)">
-                                <span class="material-symbols-outlined text-[22px] text-[#ffb961]">bolt</span>
-                                <p id="tb-2min-drop-hint" class="text-[11px] text-[#a1a1aa]">Arrastrá tarjetas aquí o agregalas desde Pendientes.</p>
+                            <div id="tb-2min-drop-target" class="rounded-xl border border-dashed border-white/15 bg-[#08080a]/60 px-3.5 py-3 text-center transition-all" ondragover="event.preventDefault(); this.classList.add('border-[#ffb961]', 'bg-[#ffb961]/10')" ondragleave="this.classList.remove('border-[#ffb961]', 'bg-[#ffb961]/10')" ondrop="this.classList.remove('border-[#ffb961]', 'bg-[#ffb961]/10'); manejarDrop2MinTB(event)">
+                                <div class="flex items-center justify-center gap-2 text-xs text-[#a1a1aa]">
+                                    <span class="material-symbols-outlined text-[16px] text-[#ffb961]">move_to_inbox</span>
+                                    <p id="tb-2min-drop-hint">Arrastrá tarjetas aquí para resolver en 2 min</p>
+                                </div>
                             </div>
+                            <div id="tb-2min-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1" aria-live="polite"></div>
                             <div class="space-y-1.5">
-                                <button id="tb-2min-sync" type="button" onclick="sincronizarHechas2MinTB()" class="w-full min-h-[44px] rounded-lg bg-[#ffb961] px-3 py-2 text-[11px] font-extrabold text-[#2b1700] hover:brightness-105 transition-all disabled:cursor-not-allowed disabled:opacity-45">
-                                    Sincronizar hechas en Notion
+                                <button id="tb-2min-sync" type="button" onclick="sincronizarHechas2MinTB()" class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181f] hover:bg-[#1f1f27] border border-white/10 px-3.5 py-2.5 text-xs font-bold text-[#f2f2f7] transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-45">
+                                    <span class="material-symbols-outlined text-[16px] text-[#83da85]">cloud_sync</span>
+                                    <span id="tb-2min-sync-lbl">Sincronizar hechas en Notion</span>
                                 </button>
                                 <p id="tb-2min-sync-status" class="text-center text-[10px] text-[#8e8e93]" aria-live="polite">Sin tareas para sincronizar.</p>
                             </div>

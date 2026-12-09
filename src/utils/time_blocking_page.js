@@ -198,7 +198,7 @@ function cambiarDiaTimeBlock(offset) {
         if (!btn) return;
         btn.setAttribute("aria-pressed", String(val === _tbOffsetDias));
         btn.className = val === _tbOffsetDias
-            ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff5f52] text-[#410002] transition-all"
+            ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff5f52] text-[#08080a] transition-all"
             : "px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all";
     });
     renderizarTimeBlocking();
@@ -954,6 +954,32 @@ function completarCardDe2MinTB(uid) {
     if (typeof mostrarToast === "function") mostrarToast(`"${card.titulo}" marcada. Sincronizala con Notion cuando quieras.`, "success");
 }
 
+async function sincronizarCard2MinIndividualTB(uid, blockKeyExistente = "") {
+    if (_tbSync2MinInProgress) return;
+    let targetBlockKey = blockKeyExistente;
+    if (!targetBlockKey && uid) {
+        completarCardDe2MinTB(uid);
+        const card = _tbCardsUltimas.find((item) => item.uid === uid);
+        if (card) targetBlockKey = `2min:${card.origen_id}`;
+    }
+    if (!targetBlockKey) return;
+    const item = _tbSyncBackup.find((x) => x.blockId === targetBlockKey && x.accion === "completar_microtarea_2min");
+    if (!item) return;
+
+    _tbSync2MinInProgress = true;
+    renderizarTimeBlocking();
+    try {
+        const ok = await _enviarAccionBackgroundTB(item.accion, item.payload, "✓ Sincronizada en Notion");
+        if (ok === true) {
+            _tbSyncBackup = removerRespaldoSyncTB(_tbSyncBackup, item.blockId);
+            _guardarSyncBackupTB();
+        }
+    } finally {
+        _tbSync2MinInProgress = false;
+        renderizarTimeBlocking();
+    }
+}
+
 async function sincronizarHechas2MinTB() {
     if (_tbSync2MinInProgress) return;
     const fechaSel = _tbFechaOffsetISO(_tbOffsetDias);
@@ -1126,7 +1152,7 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
         fltCont.innerHTML = filtros.map((f) => {
             const act = _tbFiltroTray === f;
             const label = f === "Agenda" ? "Agenda personal" : (f === "Meta" ? "Metas" : f);
-            return `<button type="button" onclick="filtrarBandejaTB('${f}')" aria-pressed="${act}" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${act ? "bg-[#ff5f52] text-[#410002]" : "bg-[#111115] text-[#a1a1aa] hover:text-white border border-white/[0.08]"}">${label}</button>`;
+            return `<button type="button" onclick="filtrarBandejaTB('${f}')" aria-pressed="${act}" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${act ? "bg-[#ff5f52] text-[#08080a]" : "bg-[#111115] text-[#a1a1aa] hover:text-white border border-white/[0.08]"}">${label}</button>`;
         }).join("");
     }
 
@@ -1166,45 +1192,81 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
         }).join("");
 
     const cards2Min = queuedIds.map((uid) => cardsDisponibles.find((card) => card.uid === uid)).filter(Boolean);
+    const hechasSinSincro2Min = _tbSyncBackup.filter((item) =>
+        item.accion === "completar_microtarea_2min" && item.payload && item.payload.fecha === fechaSel
+    );
+    const total2MinActivas = cards2Min.length + hechasSinSincro2Min.length;
     const list2Min = document.getElementById("tb-2min-list");
-    list2Min.innerHTML = cards2Min.length === 0
-        ? `<p class="text-xs text-[#8e8e93] text-center py-2">Todavía no hay tareas en esta bandeja.</p>`
-        : cards2Min.map((card) => `<article class="rounded-xl bg-[#111115] border border-white/[0.08] p-3 flex items-center gap-3">
-            <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 mb-1">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${_colorOrigenTB(card.origen).pill}">${escapeHtml(card.origen)}</span>
-                    <span class="text-[10px] font-bold text-[#ffb961]">2 min</span>
+    const htmlPendientes2Min = cards2Min.map((card) => `<article class="two-min-card rounded-xl bg-[#18181f] border border-white/[0.08] p-3.5 flex flex-col gap-2.5 transition-all" data-done="false" data-synced="false">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                    <button type="button" onclick="completarCardDe2MinTB('${escapeHtml(card.uid)}')" class="w-5 h-5 mt-0.5 rounded-md bg-[#111115] border border-white/20 text-transparent hover:border-[#83da85] hover:text-[#83da85] flex items-center justify-center transition-colors shrink-0" title="Marcar como hecha" aria-label="Marcar resuelta: ${escapeHtml(card.titulo)}">
+                        <span class="material-symbols-outlined text-[14px]">check</span>
+                    </button>
+                    <p class="text-sm font-semibold text-[#f2f2f7] leading-snug">${escapeHtml(card.titulo)}</p>
                 </div>
-                <p class="text-[13px] font-semibold text-white leading-snug">${escapeHtml(card.titulo)}</p>
-                ${card.subtitulo ? `<p class="text-[11px] text-[#8e8e93] mt-0.5">${escapeHtml(card.subtitulo)}</p>` : ""}
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-[11px] font-mono text-[#ffb961]">2 min</span>
+                    <button type="button" onclick="quitarCardDe2MinTB('${escapeHtml(card.uid)}')" class="p-0.5 rounded text-[#8e8e93] hover:text-[#ff5f52]" title="Devolver a Pendientes" aria-label="Devolver a Pendientes: ${escapeHtml(card.titulo)}">
+                        <span class="material-symbols-outlined text-[15px]">close</span>
+                    </button>
+                </div>
             </div>
-            <div class="flex flex-shrink-0 items-center gap-1">
-                <button type="button" onclick="completarCardDe2MinTB('${escapeHtml(card.uid)}')" class="w-11 h-11 rounded-full border border-[#83da85]/40 flex items-center justify-center text-[#83da85] hover:bg-[#83da85]/10" aria-label="Marcar resuelta: ${escapeHtml(card.titulo)}">
-                    <span class="material-symbols-outlined text-[18px]">check</span>
-                </button>
-                <button type="button" onclick="quitarCardDe2MinTB('${escapeHtml(card.uid)}')" class="w-11 h-11 rounded-full flex items-center justify-center text-[#8e8e93] hover:text-[#ff5f52] hover:bg-white/[0.06]" aria-label="Devolver a Pendientes: ${escapeHtml(card.titulo)}">
-                    <span class="material-symbols-outlined text-[18px]">close</span>
-                </button>
+            <div class="flex items-center justify-between gap-2 pl-7">
+                <span class="px-2 py-0.5 rounded-md bg-white/[0.06] text-[#a1a1aa] text-[11px] font-medium">${escapeHtml(card.origen)}</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-[#a1a1aa]">Pendiente</span>
+                    <button type="button" onclick="sincronizarCard2MinIndividualTB('${escapeHtml(card.uid)}', '')" class="text-[11px] font-semibold text-[#83da85] hover:underline inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px]">sync</span>
+                        <span>Notion</span>
+                    </button>
+                </div>
             </div>
         </article>`).join("");
+    const htmlHechasSinSincro = hechasSinSincro2Min.map((item) => `<article class="two-min-card rounded-xl bg-[#18181f] border border-[#83da85]/30 p-3.5 flex flex-col gap-2.5 transition-all" data-done="true" data-synced="false">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                    <span class="w-5 h-5 mt-0.5 rounded-md bg-[#83da85]/20 border border-[#83da85] text-[#83da85] flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[14px]">check</span>
+                    </span>
+                    <p class="text-sm font-semibold text-[#a1a1aa] line-through leading-snug">${escapeHtml(item.titulo || "Tarea rápida")}</p>
+                </div>
+                <span class="text-[11px] font-mono text-[#ffb961] shrink-0">2 min</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 pl-7">
+                <span class="px-2 py-0.5 rounded-md bg-white/[0.06] text-[#a1a1aa] text-[11px] font-medium">${escapeHtml((item.payload && item.payload.origen) || "2 min")}</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-[#ffb961] font-medium">Hecha · sin sincro</span>
+                    <button type="button" onclick="sincronizarCard2MinIndividualTB('', '${escapeHtml(item.blockId)}')" class="text-[11px] font-semibold text-[#83da85] hover:underline inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px]">sync</span>
+                        <span>Notion</span>
+                    </button>
+                </div>
+            </div>
+        </article>`).join("");
+
+    list2Min.innerHTML = total2MinActivas === 0
+        ? `<p class="text-xs text-[#8e8e93] text-center py-2">Todavía no hay tareas en esta bandeja.</p>`
+        : (htmlPendientes2Min + htmlHechasSinSincro);
     const queuedCount = document.getElementById("tb-2min-queued-count");
-    if (queuedCount) queuedCount.textContent = `${cards2Min.length} ${cards2Min.length === 1 ? "tarea" : "tareas"}`;
+    if (queuedCount) queuedCount.textContent = String(total2MinActivas);
     const dropHint = document.getElementById("tb-2min-drop-hint");
     if (dropHint) {
-        dropHint.textContent = cards2Min.length > 0
-            ? "Arrastrá otras tareas aquí o agregalas desde Pendientes."
-            : "Arrastrá tarjetas aquí o agregalas desde Pendientes.";
+        dropHint.textContent = total2MinActivas > 0
+            ? "Arrastrá otras tarjetas aquí para resolver en 2 min"
+            : "Arrastrá tarjetas aquí para resolver en 2 min";
     }
-    const pendientesSync = _tbSyncBackup.filter((item) =>
-        item.accion === "completar_microtarea_2min" && item.payload && item.payload.fecha === fechaSel
-    ).length;
+    const pendientesSync = hechasSinSincro2Min.length;
     const syncButton = document.getElementById("tb-2min-sync");
+    const syncLbl = document.getElementById("tb-2min-sync-lbl");
     const syncStatus = document.getElementById("tb-2min-sync-status");
     if (syncButton) {
         syncButton.disabled = pendientesSync === 0 || _tbSync2MinInProgress;
-        syncButton.textContent = pendientesSync > 0
+        const lblTxt = pendientesSync > 0
             ? `Sincronizar hechas en Notion (${pendientesSync})`
             : "Sincronizar hechas en Notion";
+        if (syncLbl) syncLbl.textContent = lblTxt;
+        else syncButton.textContent = lblTxt;
     }
     if (syncStatus) {
         syncStatus.textContent = _tbSync2MinInProgress
@@ -1256,16 +1318,22 @@ function renderizarTimeBlocking(hacerScrollInicial = false) {
         const vinculado = esBloqueVinculado(b);
         const pillSync = tieneErrorSync
             ? `<button type="button" onclick="event.stopPropagation(); reintentarSyncBackupTB('${escapeHtml(b.id)}')" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#ffb961]/20 text-[#ffb961] border border-[#ff5f52]/50 flex-shrink-0">⚠️ Reintentar</button>`
-            : (vinculado
-                ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold flex-shrink-0 ${b.completado ? "bg-[#53a759]/25 text-[#83da85]" : "bg-white/10 text-[#d4d4d8]"}">🔗 ${escapeHtml(b.origen)}${b.completado ? " · Hecha" : ""}</span>`
-                : "");
-        const bordeClase = tieneErrorSync ? "border-[#ff5f52] ring-1 ring-[#ffb961]/60" : col.bg;
-        return `<div data-tb-block-id="${escapeHtml(b.id)}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${escapeHtml(b.id)}'); window._tbDragKind='block';" style="top:${top}px; height:${height}px; left:${leftPct}%; width:calc(${widthPct}% - 4px);" class="pointer-events-auto absolute rounded-lg border px-2.5 py-1 flex flex-col justify-between overflow-hidden shadow-md cursor-grab active:cursor-grabbing ${bordeClase} ${b.completado ? "opacity-65" : ""}">
+            : (b.completado
+                ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold flex-shrink-0 bg-[#83da85]/15 text-[#83da85]">✓ Completado</span>`
+                : (vinculado
+                    ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold flex-shrink-0 bg-white/10 text-[#d4d4d8]">🔗 ${escapeHtml(b.origen)}</span>`
+                    : ""));
+        const bordeClase = tieneErrorSync
+            ? "border-[#ff5f52] ring-1 ring-[#ffb961]/60 " + col.bg
+            : (b.completado
+                ? "bg-[#18181f]/80 border-[#83da85]/40 border-l-4 border-l-[#83da85]"
+                : col.bg);
+        return `<div data-tb-block-id="${escapeHtml(b.id)}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${escapeHtml(b.id)}'); window._tbDragKind='block';" style="top:${top}px; height:${height}px; left:${leftPct}%; width:calc(${widthPct}% - 4px);" class="pointer-events-auto absolute rounded-lg border px-2.5 py-1 flex flex-col justify-between overflow-hidden shadow-md cursor-grab active:cursor-grabbing ${bordeClase} ${b.completado ? "opacity-75" : ""}">
             <div onmousedown="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'top')" ontouchstart="_iniciarResizeTB(event, '${escapeHtml(b.id)}', 'top')" class="absolute top-0 left-0 right-0 h-1.5 cursor-ns-resize hover:bg-white/30"></div>
             <div class="flex items-center justify-between gap-1.5 min-w-0">
                 <div class="flex items-center gap-1.5 min-w-0">
-                    <button type="button" onclick="event.stopPropagation(); completarBloqueTB('${escapeHtml(b.id)}')" class="w-4 h-4 rounded-full border border-current flex-shrink-0 flex items-center justify-center text-[10px] ${b.completado ? "bg-[#83da85] text-[#111115] border-[#83da85]" : "text-white/70 hover:text-white"}">${b.completado ? "✓" : ""}</button>
-                    <span class="text-[11px] font-bold text-white truncate ${b.completado ? "line-through" : ""}">${escapeHtml(b.titulo)}</span>
+                    <button type="button" onclick="event.stopPropagation(); completarBloqueTB('${escapeHtml(b.id)}')" class="w-4 h-4 rounded-full border border-current flex-shrink-0 flex items-center justify-center text-[10px] ${b.completado ? "bg-[#83da85] text-[#08080a] border-[#83da85]" : "text-white/70 hover:text-white"}">${b.completado ? "✓" : ""}</button>
+                    <span class="text-[11px] font-bold truncate ${b.completado ? "text-[#a1a1aa] line-through" : "text-white"}">${escapeHtml(b.titulo)}</span>
                     ${pillSync}
                 </div>
                 <div class="flex items-center gap-1 flex-shrink-0">

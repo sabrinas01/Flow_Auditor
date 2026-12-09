@@ -102,6 +102,8 @@
           const ayerArr = _getGlobal("tareasDiariasAyer") || [];
           const hoySin = hoyArr.filter((t) => String(t.estado || "").toLowerCase().includes("sin empezar"));
           root.renderizarTareasDiariasConEstado("hoy-sin-empezar", hoySin, estados);
+          const emptyHoyEl = typeof document !== "undefined" ? document.getElementById("empty-hoy-sin-empezar") : null;
+          if (emptyHoyEl) emptyHoyEl.classList.toggle("hidden", hoySin.length > 0);
           if (typeof root.esEstadoPendienteOEnCurso === "function") {
             const ayerPend = ayerArr.filter((t) => root.esEstadoPendienteOEnCurso(t.estado));
             root.renderizarTareasDiariasConEstado("tareas-ayer", ayerPend, estados);

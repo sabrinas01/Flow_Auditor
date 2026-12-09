@@ -205,7 +205,88 @@
                     </div>
                 </div>
 
-                <!-- PROYECCIÓN DE CUOTAS TC (6 MESES) -->
+                <!-- BARRA DE PESTAÑAS INTERACTIVAS (STITCH) -->
+                <div id="fin-tabs" role="tablist" aria-label="Secciones de Finanzas" class="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#111115] border border-white/[0.08]">
+                    <button id="fin-tab-btn-movimientos" type="button" role="tab" aria-selected="true" aria-controls="fin-tab-panel-movimientos" onclick="cambiarTabFinanzas('movimientos')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition-all bg-[#ff5f52] text-[#08080a]">
+                        Resumen y Movimientos
+                    </button>
+                    <button id="fin-tab-btn-presupuesto" type="button" role="tab" aria-selected="false" aria-controls="fin-tab-panel-presupuesto" onclick="cambiarTabFinanzas('presupuesto')" class="px-4 py-2 rounded-xl text-xs font-bold transition-all text-[#a1a1aa] hover:text-white">
+                        Presupuesto Mensual
+                    </button>
+                    <button id="fin-tab-btn-cuotas" type="button" role="tab" aria-selected="false" aria-controls="fin-tab-panel-cuotas" onclick="cambiarTabFinanzas('cuotas')" class="px-4 py-2 rounded-xl text-xs font-bold transition-all text-[#a1a1aa] hover:text-white">
+                        Proyección Cuotas TC
+                    </button>
+                </div>
+            </section>
+
+            <!-- PANEL 1: RESUMEN Y MOVIMIENTOS -->
+            <div id="fin-tab-panel-movimientos" role="tabpanel" aria-labelledby="fin-tab-btn-movimientos" class="space-y-6">
+                <!-- BUSCADOR RÁPIDO -->
+                <div class="relative">
+                    <span class="material-symbols-outlined text-[18px] text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                    <input id="fin-buscador" type="text" oninput="renderizarFinanzas()" placeholder="Buscar movimientos por nombre, categoría o tarjeta..."
+                           class="w-full bg-[#111115] border border-white/[0.08] rounded-xl pl-10 pr-4 py-2.5 text-[14px] text-white placeholder-[#8e8e93] focus:outline-none focus:border-[#ff5f52]/50" />
+                </div>
+
+                <!-- LISTADOS DEL MES -->
+                <section class="grid grid-cols-1 lg:grid-cols-2 gap-grid-gutter">
+                    <!-- Ingresos -->
+                    <article class="glass-card rounded-2xl p-8 border-l-4 border-l-[#53a759] flex flex-col gap-6">
+                        <div class="flex justify-between items-start">
+                            <div class="space-y-1">
+                                <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest">INGRESOS</p>
+                                <h2 class="text-headline-md font-headline-md text-white">Ingresos del mes</h2>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="total-ingresos-lbl" class="bg-[#53a759]/10 text-[#53a759] px-3 py-1 rounded-full text-[12px] font-semibold">0 ítems</span>
+                                <button type="button" onclick="toggleBloque('ingresos')" class="p-1.5 hover:bg-white/5 rounded-full transition-colors" title="Colapsar/expandir" aria-expanded="true" aria-controls="content-ingresos">
+                                    <span id="chevron-ingresos" class="material-symbols-outlined text-[20px] text-[#8e8e93] transition-transform duration-200">expand_more</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="content-ingresos">
+                            <div id="list-ingresos" class="space-y-3"></div>
+                        </div>
+                    </article>
+
+                    <!-- Egresos -->
+                    <article class="glass-card rounded-2xl p-8 border-l-4 border-l-[#ff5f52] flex flex-col gap-6">
+                        <div class="flex justify-between items-start">
+                            <div class="space-y-1">
+                                <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest">EGRESOS</p>
+                                <h2 class="text-headline-md font-headline-md text-white">Egresos del mes</h2>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="total-egresos-lbl" class="bg-[#ff5f52]/10 text-[#ff5f52] px-3 py-1 rounded-full text-[12px] font-semibold border border-[#ff5f52]/20">0 ítems</span>
+                                <button type="button" onclick="toggleBloque('egresos')" class="p-1.5 hover:bg-white/5 rounded-full transition-colors" title="Colapsar/expandir" aria-expanded="true" aria-controls="content-egresos">
+                                    <span id="chevron-egresos" class="material-symbols-outlined text-[20px] text-[#8e8e93] transition-transform duration-200">expand_more</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="content-egresos">
+                            <div id="list-egresos" class="space-y-3"></div>
+                        </div>
+                    </article>
+                </section>
+            </div>
+
+            <!-- PANEL 2: PRESUPUESTO MENSUAL POR CATEGORÍA -->
+            <section id="fin-tab-panel-presupuesto" role="tabpanel" aria-labelledby="fin-tab-btn-presupuesto" class="hidden space-y-5">
+                <div class="glass-card rounded-2xl p-6 border border-white/[0.08] space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[10px] font-label-caps text-[#83da85] tracking-widest uppercase">CONTROL POR CATEGORÍA</p>
+                            <h3 class="text-base font-bold text-white">Presupuesto Mensual</h3>
+                        </div>
+                        <span id="fin-presupuesto-resumen" class="text-xs font-bold text-[#83da85] bg-[#83da85]/10 px-3 py-1 rounded-full border border-[#83da85]/30">Definí topes por categoría</span>
+                    </div>
+                    <p class="text-xs text-[#a1a1aa]">Compará tus egresos reales de Notion por categoría contra el tope mensual que definas acá (se guarda localmente en este dispositivo).</p>
+                    <div id="fin-presupuesto-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- PANEL 3: PROYECCIÓN DE CUOTAS TC (6 MESES) -->
+            <section id="fin-tab-panel-cuotas" role="tabpanel" aria-labelledby="fin-tab-btn-cuotas" class="hidden space-y-5">
                 <div class="glass-card rounded-2xl p-6 border border-white/[0.08] space-y-4">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <div>
@@ -216,54 +297,10 @@
                     </div>
                     <div id="proyeccion-cuotas-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
                 </div>
-            </section>
-
-            <!-- BUSCADOR RÁPIDO -->
-            <div class="relative">
-                <span class="material-symbols-outlined text-[18px] text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-                <input id="fin-buscador" type="text" oninput="renderizarFinanzas()" placeholder="Buscar movimientos por nombre, categoría o tarjeta..."
-                       class="w-full bg-[#111115] border border-white/[0.08] rounded-xl pl-10 pr-4 py-2.5 text-[14px] text-white placeholder-[#8e8e93] focus:outline-none focus:border-[#ff5f52]/50" />
-            </div>
-
-            <!-- LISTADOS DEL MES -->
-            <section class="grid grid-cols-1 lg:grid-cols-2 gap-grid-gutter">
-                <!-- Ingresos -->
-                <article class="glass-card rounded-2xl p-8 border-l-4 border-l-[#53a759] flex flex-col gap-6">
-                    <div class="flex justify-between items-start">
-                        <div class="space-y-1">
-                            <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest">INGRESOS</p>
-                            <h2 class="text-headline-md font-headline-md text-white">Ingresos del mes</h2>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span id="total-ingresos-lbl" class="bg-[#53a759]/10 text-[#53a759] px-3 py-1 rounded-full text-[12px] font-semibold">0 ítems</span>
-                            <button type="button" onclick="toggleBloque('ingresos')" class="p-1.5 hover:bg-white/5 rounded-full transition-colors" title="Colapsar/expandir" aria-expanded="true" aria-controls="content-ingresos">
-                                <span id="chevron-ingresos" class="material-symbols-outlined text-[20px] text-[#8e8e93] transition-transform duration-200">expand_more</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div id="content-ingresos">
-                        <div id="list-ingresos" class="space-y-3"></div>
-                    </div>
-                </article>
-
-                <!-- Egresos -->
-                <article class="glass-card rounded-2xl p-8 border-l-4 border-l-[#ff5f52] flex flex-col gap-6">
-                    <div class="flex justify-between items-start">
-                        <div class="space-y-1">
-                            <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest">EGRESOS</p>
-                            <h2 class="text-headline-md font-headline-md text-white">Egresos del mes</h2>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span id="total-egresos-lbl" class="bg-[#ff5f52]/10 text-[#ff5f52] px-3 py-1 rounded-full text-[12px] font-semibold border border-[#ff5f52]/20">0 ítems</span>
-                            <button type="button" onclick="toggleBloque('egresos')" class="p-1.5 hover:bg-white/5 rounded-full transition-colors" title="Colapsar/expandir" aria-expanded="true" aria-controls="content-egresos">
-                                <span id="chevron-egresos" class="material-symbols-outlined text-[20px] text-[#8e8e93] transition-transform duration-200">expand_more</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div id="content-egresos">
-                        <div id="list-egresos" class="space-y-3"></div>
-                    </div>
-                </article>
+                <div class="glass-card rounded-2xl p-6 border border-white/[0.08] space-y-3">
+                    <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest uppercase">DETALLE DE CUOTAS ACTIVAS</p>
+                    <div id="fin-cuotas-detalle-list" class="space-y-2.5"></div>
+                </div>
             </section>
 
             <!-- Redirección a la vista en Notion -->
@@ -597,6 +634,113 @@
                         </div>
                     </div>
                 `;}).join("");
+
+            renderizarPresupuestoMensual();
+            renderizarCuotasDetalle();
+        }
+
+        const FIN_PRESUPUESTO_KEY = "asistente_sabry:finanzas_presupuesto_v1";
+        let _finTabActiva = "movimientos";
+
+        function cambiarTabFinanzas(tab) {
+            _finTabActiva = tab;
+            ["movimientos", "presupuesto", "cuotas"].forEach((t) => {
+                const btn = document.getElementById(`fin-tab-btn-${t}`);
+                const panel = document.getElementById(`fin-tab-panel-${t}`);
+                const activo = t === tab;
+                if (btn) {
+                    btn.setAttribute("aria-selected", String(activo));
+                    btn.className = activo
+                        ? "px-4 py-2 rounded-xl text-xs font-extrabold transition-all bg-[#ff5f52] text-[#08080a]"
+                        : "px-4 py-2 rounded-xl text-xs font-bold transition-all text-[#a1a1aa] hover:text-white";
+                }
+                if (panel) panel.classList.toggle("hidden", !activo);
+            });
+        }
+
+        function _leerPresupuestosLocales() {
+            try { return JSON.parse(localStorage.getItem(FIN_PRESUPUESTO_KEY) || "{}") || {}; } catch (_e) { return {}; }
+        }
+
+        function guardarTopeCategoriaFinanzas(cat, valor) {
+            const mapa = _leerPresupuestosLocales();
+            const num = Number(valor);
+            if (!valor || Number.isNaN(num) || num <= 0) delete mapa[cat];
+            else mapa[cat] = num;
+            try { localStorage.setItem(FIN_PRESUPUESTO_KEY, JSON.stringify(mapa)); } catch (_e) {}
+            renderizarPresupuestoMensual();
+        }
+
+        function renderizarPresupuestoMensual() {
+            const cont = document.getElementById("fin-presupuesto-list");
+            const resLbl = document.getElementById("fin-presupuesto-resumen");
+            if (!cont) return;
+            const topes = _leerPresupuestosLocales();
+            const gastoPorCat = {};
+            (finanzasOpciones?.categorias || []).forEach((c) => { gastoPorCat[c] = 0; });
+            (finanzasEgresos || []).forEach((e) => {
+                const cats = Array.isArray(e.categoria) && e.categoria.length ? e.categoria : ["Sin categoría"];
+                const monto = Number(e.monto) || 0;
+                cats.forEach((c) => { gastoPorCat[c] = (gastoPorCat[c] || 0) + monto / cats.length; });
+            });
+            const categorias = Object.keys(gastoPorCat).sort((a, b) => (gastoPorCat[b] - gastoPorCat[a]) || a.localeCompare(b));
+            let sumaGastadoConTope = 0;
+            let sumaTopes = 0;
+            Object.entries(topes).forEach(([cat, tope]) => {
+                if (Number(tope) > 0) {
+                    sumaTopes += Number(tope);
+                    sumaGastadoConTope += Number(gastoPorCat[cat] || 0);
+                }
+            });
+            if (resLbl) {
+                resLbl.textContent = sumaTopes > 0
+                    ? `${formatearMonedaARS(sumaGastadoConTope)} / ${formatearMonedaARS(sumaTopes)} (${Math.round((sumaGastadoConTope / sumaTopes) * 100)}%)`
+                    : "Definí topes por categoría";
+            }
+            cont.innerHTML = categorias.length === 0
+                ? `<p class="text-xs text-[#8e8e93] py-4 text-center">No hay categorías registradas en este mes.</p>`
+                : categorias.map((cat) => {
+                    const gastado = gastoPorCat[cat] || 0;
+                    const tope = Number(topes[cat] || 0);
+                    const pct = tope > 0 ? Math.min(100, Math.round((gastado / tope) * 100)) : 0;
+                    const excedido = tope > 0 && gastado > tope;
+                    const alerta = tope > 0 && !excedido && gastado >= tope * 0.8;
+                    const barColor = excedido ? "bg-[#ff5f52]" : (alerta ? "bg-[#ffb961]" : "bg-[#83da85]");
+                    return `
+                    <div class="rounded-xl bg-[#111115] border border-white/[0.08] p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-bold text-white">${escapeHtml(cat)}</p>
+                                <p class="text-xs ${excedido ? "text-[#ff5f52] font-semibold" : "text-[#a1a1aa]"}">
+                                    Gastado: ${escapeHtml(formatearMonedaARS(gastado))}${tope > 0 ? ` · ${excedido ? "Excedido por " + escapeHtml(formatearMonedaARS(gastado - tope)) : "Disponible: " + escapeHtml(formatearMonedaARS(tope - gastado))}` : ""}
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-[11px] text-[#8e8e93]">Tope $</label>
+                                <input type="number" min="0" step="1000" value="${tope > 0 ? tope : ""}" placeholder="Sin tope"
+                                    onchange="guardarTopeCategoriaFinanzas('${escapeHtml(cat)}', this.value)"
+                                    class="w-28 bg-[#18181f] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white text-right focus:outline-none focus:border-[#ffb961]" />
+                            </div>
+                        </div>
+                        ${tope > 0 ? `<div class="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full ${barColor} transition-all" style="width:${pct}%"></div></div>` : ""}
+                    </div>`;
+                }).join("");
+        }
+
+        function renderizarCuotasDetalle() {
+            const cont = document.getElementById("fin-cuotas-detalle-list");
+            if (!cont) return;
+            const ordenadas = [...(finanzasCuotas || [])].sort((a, b) => String(a.fecha_corte || "").localeCompare(String(b.fecha_corte || "")));
+            cont.innerHTML = ordenadas.length === 0
+                ? `<p class="text-xs text-[#8e8e93] py-3 text-center">No hay cuotas activas registradas.</p>`
+                : ordenadas.slice(0, 30).map((c) => `
+                    <div class="status-row flex items-center justify-between px-4 py-3 gap-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-white truncate">${escapeHtml(c.nombre || "Cuota")}</p>
+                            <p class="text-[11px] text-[#8e8e93]">Corte: ${escapeHtml(String(c.fecha_corte || "").slice(0, 10))}</p>
+                        </div>
+                        <span class="text-sm font-bold text-[#ffb961] flex-shrink-0">${escapeHtml(formatearMonedaARS(c.monto || 0))}</span>
+                    </div>`).join("");
         }
 
         const FIN_EXTRAS_KEY = "asistente_sabry:finanzas_extras_v1";

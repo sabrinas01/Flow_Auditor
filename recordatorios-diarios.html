@@ -243,6 +243,12 @@
                             <!-- Se inyectan las filas dinámicamente -->
                         </div>
 
+                        <!-- Estado vacío compasivo cuando quedan 0 pendientes hoy (Stitch) -->
+                        <div id="empty-hoy-sin-empezar" class="hidden rounded-xl bg-[#111115] border border-[#83da85]/25 px-4 py-5 text-center space-y-1">
+                            <p class="text-[13px] font-bold text-[#83da85]">Sin tareas pendientes por ahora ✨</p>
+                            <p class="text-[11px] text-[#a1a1aa]">Tu día está despejado. Disfrutá la pausa o descansá sin exigencias.</p>
+                        </div>
+
                         <!-- Tareas de hoy en "Sin empezar": solo nombre, colapsable (se oculta si no hay ninguna) -->
                         <div id="wrap-hoy-sin-empezar" class="space-y-3 hidden">
                             <div class="flex justify-between items-center px-1">
@@ -526,6 +532,9 @@
             } else {
                 renderizarTareasSinEmpezar("hoy-sin-empezar", tareasHoySinEmpezar);
             }
+            const haySinEmpezar = tareasHoySinEmpezarConEstado.length > 0 || (tareasHoySinEmpezar || []).length > 0;
+            const emptyHoyEl = document.getElementById("empty-hoy-sin-empezar");
+            if (emptyHoyEl) emptyHoyEl.classList.toggle("hidden", haySinEmpezar);
             const tareasAyerPendientes = (tareasDiariasAyer || []).filter((t) => esEstadoPendienteOEnCurso(t.estado));
             renderizarTareasDiariasConEstado("tareas-ayer", tareasAyerPendientes, recordatoriosDiariosEstados);
         });
