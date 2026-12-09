@@ -7,10 +7,19 @@
  *    para escribir directo en Notion vía Cloudflare Workers y usar la cola offline.
  */
 (function (root) {
+  function _getGlobal(nombre) {
+    if (typeof root[nombre] !== "undefined") return root[nombre];
+    try {
+      return (0, eval)(`typeof ${nombre} !== "undefined" ? ${nombre} : undefined`);
+    } catch (_e) {
+      return undefined;
+    }
+  }
+
   function _reemplazarArray(nombreGlobal, nuevoArr) {
     if (!Array.isArray(nuevoArr)) return;
     try {
-      const ref = root[nombreGlobal];
+      const ref = _getGlobal(nombreGlobal);
       if (Array.isArray(ref)) {
         ref.splice(0, ref.length, ...nuevoArr);
       }
@@ -20,8 +29,9 @@
   function _reemplazarObjeto(nombreGlobal, nuevoObj) {
     if (!nuevoObj || typeof nuevoObj !== "object") return;
     try {
-      const ref = root[nombreGlobal];
+      const ref = _getGlobal(nombreGlobal);
       if (ref && typeof ref === "object") {
+        Object.keys(ref).forEach((k) => { delete ref[k]; });
         Object.assign(ref, nuevoObj);
       }
     } catch (_e) {}
@@ -62,19 +72,41 @@
         });
       }
       if (modulo === "agenda-personal" && typeof root.renderizarAgendaEventos === "function") {
-        if (Array.isArray(root.agendaEventosAyer)) root.renderizarAgendaEventos("eventos-ayer", root.agendaEventosAyer);
-        if (Array.isArray(root.agendaEventosHoy)) root.renderizarAgendaEventos("eventos-hoy", root.agendaEventosHoy);
-        if (Array.isArray(root.agendaEventosManana)) root.renderizarAgendaEventos("eventos-manana", root.agendaEventosManana);
+        const ay = _getGlobal("agendaEventosAyer");
+        const hy = _getGlobal("agendaEventosHoy");
+        const mn = _getGlobal("agendaEventosManana");
+        if (Array.isArray(ay)) root.renderizarAgendaEventos("eventos-ayer", ay);
+        if (Array.isArray(hy)) root.renderizarAgendaEventos("eventos-hoy", hy);
+        if (Array.isArray(mn)) root.renderizarAgendaEventos("eventos-manana", mn);
       }
       if (modulo === "recordatorios-varios" && typeof root.renderizarRecordatoriosVarios === "function") {
-        if (Array.isArray(root.recordatoriosVariosAyer)) root.renderizarRecordatoriosVarios("varios-ayer", root.recordatoriosVariosAyer);
-        if (Array.isArray(root.recordatoriosVariosHoy)) root.renderizarRecordatoriosVarios("varios-hoy", root.recordatoriosVariosHoy);
-        if (Array.isArray(root.recordatoriosVariosManana)) root.renderizarRecordatoriosVarios("varios-manana", root.recordatoriosVariosManana);
-        if (Array.isArray(root.recordatoriosVariosSinFecha)) root.renderizarRecordatoriosVarios("varios-sin-fecha", root.recordatoriosVariosSinFecha);
+        const ay = _getGlobal("recordatoriosVariosAyer");
+        const hy = _getGlobal("recordatoriosVariosHoy");
+        const mn = _getGlobal("recordatoriosVariosManana");
+        const sf = _getGlobal("recordatoriosVariosSinFecha");
+        if (Array.isArray(ay)) root.renderizarRecordatoriosVarios("varios-ayer", ay);
+        if (Array.isArray(hy)) root.renderizarRecordatoriosVarios("varios-hoy", hy);
+        if (Array.isArray(mn)) root.renderizarRecordatoriosVarios("varios-manana", mn);
+        if (Array.isArray(sf)) root.renderizarRecordatoriosVarios("varios-sin-fecha", sf);
       }
-      if (modulo === "recordatorios-diarios" && typeof root.renderizarTareasDiariasConEstado === "function") {
-        const hoy = (root.tareasDiariasHoy || []).filter((t) => String(t.estado || "").toLowerCase().includes("sin empezar"));
-        root.renderizarTareasDiariasConEstado("hoy-sin-empezar", hoy);
+      if (modulo === "recordatorios-diarios") {
+        const cAyer = _getGlobal("conteoAyer");
+        const cHoy = _getGlobal("conteoHoy");
+        if (typeof root.procesarSeccionMetrica === "function") {
+          if (cAyer) root.procesarSeccionMetrica("ayer", cAyer);
+          if (cHoy) root.procesarSeccionMetrica("hoy", cHoy);
+        }
+        if (typeof root.renderizarTareasDiariasConEstado === "function") {
+          const estados = _getGlobal("recordatoriosDiariosEstados") || [];
+          const hoyArr = _getGlobal("tareasDiariasHoy") || [];
+          const ayerArr = _getGlobal("tareasDiariasAyer") || [];
+          const hoySin = hoyArr.filter((t) => String(t.estado || "").toLowerCase().includes("sin empezar"));
+          root.renderizarTareasDiariasConEstado("hoy-sin-empezar", hoySin, estados);
+          if (typeof root.esEstadoPendienteOEnCurso === "function") {
+            const ayerPend = ayerArr.filter((t) => root.esEstadoPendienteOEnCurso(t.estado));
+            root.renderizarTareasDiariasConEstado("tareas-ayer", ayerPend, estados);
+          }
+        }
       }
       if (modulo === "planificador" && typeof root.renderizarTimeBlocking === "function") root.renderizarTimeBlocking();
     } catch (_e) {}

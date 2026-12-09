@@ -486,14 +486,21 @@ async function syncRecordatoriosDiarios(env, fetchFn) {
   const hoy = hoyArgentinaIso();
   const ayer = offsetDiaIso(hoy, -1);
   const manana = offsetDiaIso(hoy, 1);
-  const raw = await queryAllPages(env, env.NOTION_DB_RECORDATORIOS_DIARIOS, {
-    filter: {
-      and: [
-        { property: "Fecha", date: { on_or_after: ayer } },
-        { property: "Fecha", date: { on_or_before: manana } },
-      ],
-    },
-  }, fetchFn);
+  const [raw, sch] = await Promise.all([
+    queryAllPages(env, env.NOTION_DB_RECORDATORIOS_DIARIOS, {
+      filter: {
+        and: [
+          { property: "Fecha", date: { on_or_after: ayer } },
+          { property: "Fecha", date: { on_or_before: manana } },
+        ],
+      },
+    }, fetchFn),
+    getDatabaseSchema(env, env.NOTION_DB_RECORDATORIOS_DIARIOS, fetchFn),
+  ]);
+  const estProp = sch?.Estado || {};
+  const tipoEstado = estProp.type === "select" ? "select" : "status";
+  const recordatoriosDiariosEstados = opcionesDeSchema(sch, "Estado", tipoEstado, ["Sin empezar", "En ejecución", "Hecha", "⏭️ No necesaria"]);
+
   const mapTask = (p) => {
     const pr = p.properties || {};
     const titleKey = Object.keys(pr).find((k) => pr[k]?.type === "title") || "Name";
@@ -501,6 +508,7 @@ async function syncRecordatoriosDiarios(env, fetchFn) {
       id: p.id,
       nombre: titleText(pr[titleKey], "Tarea"),
       estado: statusName(pr.Estado) || selectName(pr.Estado, "Sin empezar"),
+      tipo_estado: pr.Estado?.type || tipoEstado,
       fecha: (dateStart(pr.Fecha, "") || "").slice(0, 10),
       consistencia: formulaVal(pr.Consistencia),
     };
@@ -517,6 +525,7 @@ async function syncRecordatoriosDiarios(env, fetchFn) {
     conteoAyer: countByState(tareasDiariasAyer),
     conteoHoy: countByState(tareasDiariasHoy),
     conteoManana: countByState(tareasDiariasManana),
+    recordatoriosDiariosEstados,
   };
 }
 
