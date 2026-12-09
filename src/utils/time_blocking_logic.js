@@ -179,7 +179,14 @@ function construirBandejaCards(trayData, focoDia, bloquesDia, fechaSel, hoyIso) 
   const _estaHecha = (item, oid) => {
     if (oid && completadosIds.has(oid)) return true;
     const est = (item && item.estado ? String(item.estado) : "").toLowerCase();
-    return (item && item.tipo_estado === "complete") || est.includes("hech");
+    return (
+      (item && item.tipo_estado === "complete") ||
+      est.includes("hech") ||
+      est.includes("finaliz") ||
+      est.includes("complet") ||
+      est.includes("no necesari") ||
+      est.includes("cancel")
+    );
   };
   const cards = [];
   const eventosPrecolocados = [];

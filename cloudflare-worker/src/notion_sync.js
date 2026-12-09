@@ -565,27 +565,84 @@ async function syncInicio(env, fetchFn) {
   return { inicioCiclo, inicioFocoHistorial };
 }
 
+function _esEstadoFinalizado(estado) {
+  const est = String(estado || "").toLowerCase();
+  return (
+    est.includes("hech") ||
+    est.includes("finaliz") ||
+    est.includes("complet") ||
+    est.includes("no necesari") ||
+    est.includes("cancel")
+  );
+}
+
 async function syncPlanificador(env, fetchFn) {
-  const [tbRaw, inicioData] = await Promise.all([
-    queryAllPages(env, env.NOTION_DB_TIME_BLOCKS, { sorts: [{ property: "Fecha", direction: "descending" }], pageSize: 100, paginar: false }, fetchFn),
+  const hoy = hoyArgentinaIso();
+  const ayer = offsetDiaIso(hoy, -1);
+  const [tbRaw, inicioData, diariosData, variosData, agendaData] = await Promise.all([
+    queryAllPages(env, env.NOTION_DB_TIME_BLOCKS, {
+      filter: { property: "Fecha", date: { on_or_after: ayer } },
+      sorts: [{ property: "Fecha", direction: "descending" }],
+      pageSize: 100,
+      paginar: false,
+    }, fetchFn),
     syncInicio(env, fetchFn),
+    syncRecordatoriosDiarios(env, fetchFn),
+    syncRecordatoriosVarios(env, fetchFn),
+    syncAgendaPersonal(env, fetchFn),
   ]);
-  const tbTimeBlocks = tbRaw.map((p) => {
+
+  const estadoPorId = new Map();
+  [
+    ...(diariosData.tareasDiariasHoy || []),
+    ...(variosData.recordatoriosVarios || []),
+    ...(agendaData.agendaEventosHoy || []),
+    ...(agendaData.agendaEventosManana || []),
+  ].forEach((it) => {
+    if (it?.id) estadoPorId.set(it.id, it.estado || "");
+  });
+
+  const inicioTimeBlocks = tbRaw.map((p) => {
     const pr = p.properties || {};
+    const origenId = richText(pr["Origen ID"]);
+    let completado = Boolean(pr.Completado?.checkbox);
+    if (origenId && estadoPorId.has(origenId)) {
+      completado = _esEstadoFinalizado(estadoPorId.get(origenId));
+    }
     return {
       id: p.id,
       titulo: titleText(pr["Título"], "Bloque"),
       fecha: dateStart(pr.Fecha),
       inicio_min: pr["Inicio min"]?.number ?? 0,
       fin_min: pr["Fin min"]?.number ?? 60,
-      completado: Boolean(pr.Completado?.checkbox),
+      completado,
       origen: selectName(pr.Origen),
-      origen_id: richText(pr["Origen ID"]),
+      origen_id: origenId,
       nota: richText(pr.Nota),
       estado_anterior: richText(pr["Estado anterior"]),
     };
   });
-  return { tbTimeBlocks, inicioFocoHistorial: inicioData.inicioFocoHistorial };
+
+  const todosVarios = (variosData.recordatoriosVarios || []).filter((v) => !_esEstadoFinalizado(v.estado));
+  const mapAgendaTray = (ev) => ({
+    ...ev,
+    inicio: ev.fecha_inicio || "",
+    fin: ev.fecha_fin || "",
+  });
+
+  const inicioTrayData = {
+    diariosHoy: (diariosData.tareasDiariasHoy || []).filter((t) => !_esEstadoFinalizado(t.estado)),
+    variosHoy: todosVarios.filter((v) => (v.fecha || "").slice(0, 10) === hoy),
+    variosSinFecha: todosVarios.filter((v) => !v.fecha),
+    agendaHoy: (agendaData.agendaEventosHoy || []).filter((e) => !_esEstadoFinalizado(e.estado)).map(mapAgendaTray),
+    agendaManana: (agendaData.agendaEventosManana || []).filter((e) => !_esEstadoFinalizado(e.estado)).map(mapAgendaTray),
+  };
+
+  return {
+    inicioTimeBlocks,
+    inicioFocoHistorial: inicioData.inicioFocoHistorial,
+    inicioTrayData,
+  };
 }
 
 export async function sincronizarModulo(env, modulo, fetchFn = fetch) {
