@@ -5,7 +5,7 @@
 * **Marca Asociada:** Sabri Studios
 * **Rol de Gobierno:** IT Functional Analyst (Sabrina) & Mentor Técnico de IA
 * **Estado:** Listo para Desarrollo (Base Lineal Validada)
-* **Versión:** 4.99
+* **Versión:** 4.101
 * **Zona Horaria de Referencia:** GMT -3 (San Juan, Argentina)
 
 ## 🎯 2. Visión General y Contexto
@@ -13,8 +13,9 @@
 Calcular la consistencia operativa diaria analizando tareas repetitivas en Notion, superando limitaciones visuales con un panel móvil estático optimizado, segmentado cronológicamente (Ayer, Hoy, Mañana), e incorporando un módulo de bienestar y diagnóstico técnico.
 
 ### 2.2. Modelo de Arquitectura Híbrida Desacoplada
-* **Backend Extractor (Python 3.10):** Daemon invisible (Windows) o asíncrono (GitHub Actions). Consulta las bases de Notion de los módulos y realiza inyección dinámica de datos (JSON) en sus frontends. `planificador.html` recibe Time Blocks, la bandeja de pendientes y el historial de Foco Diario; Recordatorios Diarios, Recordatorios Varios y Agenda Personal mantienen sus frontends e inyecciones independientes.
-* **Frontend Responsivo (HTML5/Tailwind/JS):** Alojado en GitHub Pages. Lógica matemática de cómputo en cliente.
+* **Backend en Tiempo Real (Cloudflare Workers + KV):** API serverless gratuita (`cloudflare-worker/`, entornos `develop` y `production`) para lectura y escritura directa en Notion con confirmación inmediata, protegida por **Google OAuth 2.0** (cuenta única autorizada), **PIN de 6 dígitos no trivial recuperable** (PBKDF2-SHA256, máximo 3 intentos fallidos, sesión de 24 hs) y registro de dispositivos. El cron horario de Python (`extract_and_audit.py`) en GitHub Actions continúa operando como respaldo estático.
+* **Backend Extractor de Respaldo (Python 3.10):** Daemon invisible (Windows) o asíncrono (GitHub Actions). Consulta las bases de Notion de los módulos y realiza inyección dinámica de datos (JSON) en sus frontends. `planificador.html` recibe Time Blocks, la bandeja de pendientes y el historial de Foco Diario; Recordatorios Diarios, Recordatorios Varios y Agenda Personal mantienen sus frontends e inyecciones independientes.
+* **Frontend Responsivo (HTML5/Tailwind/JS):** Alojado en GitHub Pages. Lógica matemática de cómputo en cliente, caché local por módulo en `localStorage` y cola offline de cambios pendientes con reintento automático.
 
 ## 👥 3. Personas y Usuarios
 * **Usuario:** Sabrina Sanso (Analista de Flujo Personal).
@@ -117,7 +118,8 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 
 | Versión | Fecha | Descripción del cambio |
 | :--- | :--- | :--- |
-| **v4.100** *(Actual)* | Diciembre 2026 | **Bandeja rápida 2 MINUTOS en Planificador:** escritorio permite separar tareas pendientes no programadas y sincronizar en lote las resueltas; móvil incorpora las vistas Pendientes / 2 minutos / Grilla horaria. La persistencia por día y los reintentos protegen la cola y el contador de duplicados. Ver `SRS.md` v4.100. |
+| **v4.101** *(Actual)* | Diciembre 2026 | **Lectura/Escritura en Tiempo Real en Notion vía Cloudflare Workers + Google Auth + PIN 6 dígitos:** se incorpora API serverless gratuita en Cloudflare Workers + KV (`develop` y `production`), manteniendo GitHub Pages y el cron horario como respaldo. Incluye acceso exclusivo con cuenta Google autorizada + PIN de 6 dígitos no trivial recuperable (sesión 24 hs, bloqueo al 3.º intento fallido, registro/revocación de dispositivos y cambio de PIN desde el perfil del sidebar), caché local por módulo, cola offline de pendientes con detalle de error y reintento automático, y exclusión en la bandeja del Planificador de toda tarea cuyo estado pertenezca al grupo `Complete` de Notion. Ver `SRS.md` v4.101. |
+| **v4.100** | Diciembre 2026 | **Bandeja rápida 2 MINUTOS en Planificador:** escritorio permite separar tareas pendientes no programadas y sincronizar en lote las resueltas; móvil incorpora las vistas Pendientes / 2 minutos / Grilla horaria. La persistencia por día y los reintentos protegen la cola y el contador de duplicados. Ver `SRS.md` v4.100. |
 | **v4.99** | Diciembre 2026 | **Planificador dedicado para Time Blocking:** el widget, sus modales y su lógica se trasladan desde Inicio a `planificador.html`; el sidebar y Command Palette incorporan Planificador, la sincronización de Notion actualiza la nueva ruta y la experiencia web/mobile existente se conserva. Ver `SRS.md` v4.99. |
 | **v4.98** | Diciembre 2026 | **Time Blocking adaptable a Web y Mobile:** escritorio conserva la grilla de día completo; móvil muestra bloques reales en tarjetas, indicadores calculados desde el día seleccionado, acciones de bloque y asignación horaria de pendientes, con alternancia a la grilla de 15 minutos. El selector sigue siendo Hoy/Mañana porque no hay extracción histórica para Ayer. Ver `SRS.md` v4.98. |
 | **v4.97** | Diciembre 2026 | **Implementación móvil de las pantallas Stitch en los 11 módulos:** el shell compartido y las pantallas de Inicio, Agenda, Recordatorios, Finanzas, Salud, Ocio, Gestión Emocional, Relaciones, Desarrollo Personal y Hábitos aplican viewport adaptativo, sidebar lateral fuera de foco, grids en una columna o compactos, áreas táctiles de al menos 44 px, tablas horizontales controladas y modales como bottom sheets con `safe-area-inset`. Ver `SRS.md` v4.97. |
