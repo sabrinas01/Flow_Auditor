@@ -60,10 +60,11 @@ function offsetDiaIso(baseIso, dias) {
 
 async function syncFinanzas(env, fetchFn) {
   const mesActual = hoyArgentinaIso().slice(0, 7);
+  const inicioMes = `${mesActual}-01`;
   const [ingRaw, schIng, egrRaw, schEgr, cuotasRaw] = await Promise.all([
-    queryAllPages(env, env.NOTION_DB_INGRESOS, { sorts: [{ property: "Fecha", direction: "descending" }] }, fetchFn),
+    queryAllPages(env, env.NOTION_DB_INGRESOS, { filter: { property: "Fecha", date: { on_or_after: inicioMes } }, sorts: [{ property: "Fecha", direction: "descending" }] }, fetchFn),
     getDatabaseSchema(env, env.NOTION_DB_INGRESOS, fetchFn),
-    queryAllPages(env, env.NOTION_DB_EGRESOS, { sorts: [{ property: "Fecha", direction: "descending" }] }, fetchFn),
+    queryAllPages(env, env.NOTION_DB_EGRESOS, { filter: { property: "Fecha", date: { on_or_after: inicioMes } }, sorts: [{ property: "Fecha", direction: "descending" }] }, fetchFn),
     getDatabaseSchema(env, env.NOTION_DB_EGRESOS, fetchFn),
     queryAllPages(env, env.NOTION_DB_CUOTASPENDIENTES, {}, fetchFn),
   ]);
@@ -430,7 +431,14 @@ async function syncAgendaPersonal(env, fetchFn) {
   const hoy = hoyArgentinaIso();
   const ayer = offsetDiaIso(hoy, -1);
   const manana = offsetDiaIso(hoy, 1);
-  const evRaw = await queryAllPages(env, env.NOTION_DB_EVENTOS, {}, fetchFn);
+  const evRaw = await queryAllPages(env, env.NOTION_DB_EVENTOS, {
+    filter: {
+      and: [
+        { property: "Fecha", date: { on_or_after: ayer } },
+        { property: "Fecha", date: { on_or_before: manana } },
+      ],
+    },
+  }, fetchFn);
   const mapEv = (p) => {
     const pr = p.properties || {};
     return {
@@ -478,7 +486,14 @@ async function syncRecordatoriosDiarios(env, fetchFn) {
   const hoy = hoyArgentinaIso();
   const ayer = offsetDiaIso(hoy, -1);
   const manana = offsetDiaIso(hoy, 1);
-  const raw = await queryAllPages(env, env.NOTION_DB_RECORDATORIOS_DIARIOS, {}, fetchFn);
+  const raw = await queryAllPages(env, env.NOTION_DB_RECORDATORIOS_DIARIOS, {
+    filter: {
+      and: [
+        { property: "Fecha", date: { on_or_after: ayer } },
+        { property: "Fecha", date: { on_or_before: manana } },
+      ],
+    },
+  }, fetchFn);
   const mapTask = (p) => {
     const pr = p.properties || {};
     const titleKey = Object.keys(pr).find((k) => pr[k]?.type === "title") || "Name";

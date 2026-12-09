@@ -30,10 +30,11 @@ export async function notionFetch(env, path, method = "GET", body = null, fetchF
   return json;
 }
 
-export async function queryAllPages(env, databaseId, { filter, sorts, pageSize = 100, paginar = true } = {}, fetchFn = fetch) {
+export async function queryAllPages(env, databaseId, { filter, sorts, pageSize = 100, paginar = true, maxPages = 15 } = {}, fetchFn = fetch) {
   if (!databaseId) return [];
   const results = [];
   let cursor = undefined;
+  let pageCount = 0;
   do {
     const body = { page_size: pageSize };
     if (filter) body.filter = filter;
@@ -41,7 +42,8 @@ export async function queryAllPages(env, databaseId, { filter, sorts, pageSize =
     if (cursor) body.start_cursor = cursor;
     const data = await notionFetch(env, `/databases/${databaseId}/query`, "POST", body, fetchFn);
     if (Array.isArray(data.results)) results.push(...data.results);
-    cursor = paginar && data.has_more ? data.next_cursor : undefined;
+    pageCount++;
+    cursor = paginar && data.has_more && pageCount < maxPages ? data.next_cursor : undefined;
   } while (cursor);
   return results;
 }
