@@ -1,0 +1,16 @@
+{
+  "name": "asistente-sabry-worker",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Cloudflare Worker API para AsistenteSabry (lectura/escritura Notion en tiempo real + Google Auth + PIN 6 dígitos)",
+  "scripts": {
+    "dev": "wrangler dev --env develop",
+    "deploy:dev": "wrangler deploy --env develop",
+    "deploy:prod": "wrangler deploy --env production",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

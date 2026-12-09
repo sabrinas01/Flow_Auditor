@@ -5,6 +5,7 @@ env/
 
 # Dependencias de Node (build del CSS de Tailwind)
 node_modules/
+.wrangler/
 
 # Variables de entorno y llaves secretas (¡CRÍTICO!)
 .env

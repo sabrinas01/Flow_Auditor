@@ -322,7 +322,11 @@ async function abrirEscanerOCR() {
         return;
       }
       let token = "";
-      try { token = localStorage.getItem("asistente_sabry:github_pat") || ""; } catch (e) {}
+      try {
+        token = (window.AsistenteAuth && window.AsistenteConfig?.obtenerConfigEntorno()?.apiBase)
+          ? (window.AsistenteRT?.sesionVigente()?.sessionToken || "")
+          : (localStorage.getItem("asistente_sabry:github_pat") || "");
+      } catch (e) {}
       if (!token) {
         const tkWrap = document.getElementById("ocr-token-wrap");
         if (tkWrap) {

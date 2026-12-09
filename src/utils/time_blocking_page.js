@@ -136,7 +136,11 @@ function _guardarCacheLocalTB(item, eliminado = false) {
 
 async function _enviarAccionBackgroundTB(accion, payload, msgOk) {
     let token = "";
-    try { token = localStorage.getItem(FOCO_TOKEN_KEY) || ""; } catch (_e) {}
+    try {
+        token = (window.AsistenteAuth && window.AsistenteConfig?.obtenerConfigEntorno()?.apiBase)
+            ? (window.AsistenteRT?.sesionVigente()?.sessionToken || "")
+            : (localStorage.getItem(FOCO_TOKEN_KEY) || "");
+    } catch (_e) {}
     if (!token) {
         if (window.SomaticShell && typeof window.SomaticShell.abrirToken === "function") {
             window.SomaticShell.abrirToken();
@@ -943,7 +947,11 @@ async function sincronizarHechas2MinTB() {
     }
 
     let token = "";
-    try { token = localStorage.getItem(FOCO_TOKEN_KEY) || ""; } catch (_e) {}
+    try {
+        token = (window.AsistenteAuth && window.AsistenteConfig?.obtenerConfigEntorno()?.apiBase)
+            ? (window.AsistenteRT?.sesionVigente()?.sessionToken || "")
+            : (localStorage.getItem(FOCO_TOKEN_KEY) || "");
+    } catch (_e) {}
     if (!token) {
         if (window.SomaticShell && typeof window.SomaticShell.abrirToken === "function") {
             window.SomaticShell.abrirToken();

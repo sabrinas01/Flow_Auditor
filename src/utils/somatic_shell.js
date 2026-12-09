@@ -233,8 +233,9 @@
         <button type="button" onclick="window.SomaticShell.abrirExportar()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#38bdf8] flex items-center" title="Exportar Resumen">
           <span class="material-symbols-outlined text-[17px]">ios_share</span>
         </button>
-        <button id="ss-btn-token" type="button" onclick="window.SomaticShell.abrirToken()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#ffb961] flex items-center" title="Token de GitHub para guardar en Notion">
-          <span class="material-symbols-outlined text-[17px]">vpn_key</span>
+        <button id="ss-btn-sync" type="button" onclick="window.AsistenteAuth && window.AsistenteAuth.abrirModalSync()" class="relative p-1.5 rounded-full hover:bg-white/[0.08] text-[#83da85] flex items-center" title="Estado de sincronización con Notion">
+          <span id="ss-sync-icon" class="material-symbols-outlined text-[17px]">cloud_done</span>
+          <span id="ss-sync-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#ff5f52] text-white text-[10px] font-extrabold items-center justify-center">0</span>
         </button>
       </div>
 
@@ -399,7 +400,7 @@
 
   const SomaticShell = {
     cerrarTodo() {
-      ["ss-modal-spotlight", "ss-drawer-notifs", "ss-modal-prefs", "ss-modal-atajos", "ss-modal-exportar", "ss-modal-token"].forEach((id) => {
+      ["ss-modal-spotlight", "ss-drawer-notifs", "ss-modal-prefs", "ss-modal-atajos", "ss-modal-exportar", "ss-modal-token", "ss-modal-cuenta", "ss-modal-sync"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
       });
@@ -422,7 +423,8 @@
         { titulo: "Preferencias de Alertas Somáticas", desc: "Cero Culpa, Blindaje Nocturno, Protección Lútea", icon: "tune", fn: "window.SomaticShell.abrirPreferencias()" },
         { titulo: "Atajos de Teclado & Modo Focus", desc: "Cheat sheet y presets de energía", icon: "keyboard", fn: "window.SomaticShell.abrirAtajos()" },
         { titulo: "Centro de Exportación", desc: "Copiar Markdown o imprimir PDF A4", icon: "ios_share", fn: "window.SomaticShell.abrirExportar()" },
-        { titulo: "Token de GitHub (Escritura en Notion)", desc: "Configurar o actualizar tu PAT local", icon: "vpn_key", fn: "window.SomaticShell.abrirToken()" },
+        { titulo: "Sincronización y Pendientes", desc: "Estado en tiempo real y cola offline", icon: "cloud_done", fn: "window.AsistenteAuth && window.AsistenteAuth.abrirModalSync()" },
+        { titulo: "Cuenta, Dispositivos & Cambiar PIN", desc: "Seguridad, dispositivos registrados y cerrar sesión", icon: "manage_accounts", fn: "window.AsistenteAuth && window.AsistenteAuth.abrirCuenta()" },
       ];
       const mods = MODULOS_NAVEGACION.filter((m) => !q || m.titulo.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q));
       const acts = acciones.filter((a) => !q || a.titulo.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q));
