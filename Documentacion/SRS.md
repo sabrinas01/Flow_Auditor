@@ -1,8 +1,7 @@
- mensaje
- # 📑 ESPECIFICACIÓN DE REQUISITOS DE SOFTWARE (SRS)
+# 📑 ESPECIFICACIÓN DE REQUISITOS DE SOFTWARE (SRS)
 ## Proyecto: AsistenteSabry
 **Módulo:** Auditoría de Productividad, Recordatorios Diarios y Recordatorios Varios  
-**Versión:** 4.103 (Acceso directo a ClaveFuerte en Inicio)
+**Versión:** 4.104 (Sin Centro de Exportación/PIN viejo + Nueva pantalla Accesos directos)
 **Estado:** Validado para Desarrollo y QA  
 **Autor:** IT Functional Analyst (Sabrina)  
 **Fecha de Emisión:** Julio 2026  
@@ -13,6 +12,7 @@
 
 | Versión | Fecha | Autor | Descripción del Cambio / Hito Técnico |
 | :--- | :--- | :--- | :--- |
+| **v4.104** | Diciembre 2026 | Sabrina Sanso | **Limpieza de Centro de Exportación y PIN viejo del sidebar + Nueva pantalla `accesos-directos.html` (`somatic_shell.js`, `dom_render.js`, `accesos-directos.html`, sidebar 13 ítems):** se quita por completo el Centro de Exportación del dock flotante, modales y Command Palette, y se elimina el candado/PIN local heredado del pie del sidebar (manteniendo Google + PIN de 6 dígitos en `auth_shell.js`). Se remueve el acceso externo `Contras AI Studio` del pie del sidebar en todas las páginas y se agrega `Accesos directos` (`accesos-directos.html`) en el `<nav>` del sidebar y en `Ctrl + K` con la sección `Contraseñas` (`ClaveFuerte — Bóveda Personal de Contraseñas` → `https://contras.ai.studio/`). |
 | **v4.103** | Diciembre 2026 | Sabrina Sanso | **Acceso directo a ClaveFuerte en `inicio.html`:** la sección `#widget-accesos-inicio` suma la tarjeta `#acceso-clavefuerte` con enlace externo `https://contras.ai.studio/` (`target="_blank"`, `rel="noopener noreferrer"`), junto a las tarjetas de Finanzas y Salud. Actualiza `SRS-FR-M3-313`. |
 | **v4.102** | Diciembre 2026 | Sabrina Sanso | **Alineación Stitch en Planificador, Finanzas, Recordatorios Diarios y Agenda Personal (`planificador.html`, `time_blocking_page.js`, `finanzas.html`, `recordatorios-diarios.html`, `agenda-personal.html`):** Planificador suma sincronización individual `sync Notion` por tarjeta en `2 MINUTOS`, dropzone superior, eyebrow `PLANIFICACIÓN SOMÁTICA · BLOQUES DE TIEMPO`, contraste WCAG AA `#08080a` en primarios `#ff5f52` y estilo esmeralda `Completado` en grilla. Finanzas se divide en 3 pestañas (`Resumen y Movimientos`, `Presupuesto Mensual` por categoría con topes en `localStorage` y `Proyección Cuotas TC`). Recordatorios Diarios suma estado vacío compasivo cuando quedan 0 pendientes hoy y Agenda Personal incorpora indicadores y atajos `Esc` / `Ctrl + ↵` en modales. |
 | **v4.101** | Diciembre 2026 | Sabrina Sanso | **Lectura y Escritura en Tiempo Real sobre Notion (`cloudflare-worker/`, `src/utils/realtime_*.js`, `src/utils/auth_shell.js`):** API en Cloudflare Workers + KV con entornos `develop` y `production` separados, manteniendo GitHub Pages y el cron horario de GitHub Actions como respaldo. Incorpora pantalla de acceso con Google Identity Services (email autorizado) + PIN de 6 dígitos no trivial hasheado con PBKDF2-SHA256 (máx. 3 intentos fallidos, recuperación vía Google, cambio de PIN logueada, registro de dispositivos y sesiones de 24 hs), perfil interactivo en sidebar, indicador de sincronización con cola offline y detalle de errores, y filtrado del grupo `Complete` de Notion en la bandeja de cards del Planificador. |

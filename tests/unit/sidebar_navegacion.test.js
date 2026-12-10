@@ -26,7 +26,7 @@ function extraerHrefsDelSidebar(archivo) {
 
 describe('Orden fijo del menú de navegación (SRS-FR-M3-312) y link a Recordatorios Varios (SRS-FR-M3-310)', () => {
   const ORDEN_ESPERADO = [
-    'inicio.html', 'agenda-personal.html', 'planificador.html', 'recordatorios-diarios.html', 'recordatorios-varios.html', 'finanzas.html', 'salud.html', 'ocio.html', 'gestion-emocional.html', 'relaciones-y-limites.html', 'desarrollo-personal.html', 'habitos-y-disciplina.html',
+    'inicio.html', 'agenda-personal.html', 'planificador.html', 'recordatorios-diarios.html', 'recordatorios-varios.html', 'finanzas.html', 'salud.html', 'ocio.html', 'gestion-emocional.html', 'relaciones-y-limites.html', 'desarrollo-personal.html', 'habitos-y-disciplina.html', 'accesos-directos.html',
   ];
 
   test.each([
@@ -42,6 +42,7 @@ describe('Orden fijo del menú de navegación (SRS-FR-M3-312) y link a Recordato
     'relaciones-y-limites.html',
     'desarrollo-personal.html',
     'habitos-y-disciplina.html',
+    'accesos-directos.html',
   ])('%s: menú con Planificador en el orden fijo', (pagina) => {
     expect(extraerHrefsDelSidebar(pagina)).toEqual(ORDEN_ESPERADO);
   });

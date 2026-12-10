@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Accesos directos - AsistenteSabry</title>
+    <link rel="icon" type="image/png" href="./grafica/logo 1-1 NF.png">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#08080a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AsistenteSabry">
+    <link rel="apple-touch-icon" href="./grafica/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="./styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+    <style>
+        body {
+            background-color: #08080a;
+            color: #e5e2e1;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(17, 17, 21, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+        }
+        #sidebar { transition: transform 0.3s ease; }
+    </style>
+</head>
+<body class="bg-[#08080a] text-[#e5e2e1] selection:bg-[#ff5f52]/30 selection:text-white antialiased">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col p-4 bg-[#0c0c0f]/95 backdrop-blur-2xl w-64 border-r border-white/[0.08] transform -translate-x-full lg:translate-x-0">
+        <div class="flex items-center gap-3 px-2 mb-5">
+            <img src="./grafica/logo 1-1 NF.png" alt="Logo AsistenteSabry" class="w-9 h-9 rounded-lg object-cover shadow-md">
+            <div>
+                <h2 class="font-display-lg text-white text-[17px] font-bold leading-tight">Asistente de Sabry</h2>
+                <p class="text-[11px] text-[#8e8e93] font-medium">v4.103</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 space-y-2">
+            <a href="inicio.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">home</span>
+                <span>Inicio</span>
+            </a>
+            <a href="agenda-personal.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">calendar_month</span>
+                <span>Agenda personal</span>
+            </a>
+            <a href="planificador.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">view_timeline</span>
+                <span>Planificador</span>
+            </a>
+            <a href="recordatorios-diarios.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">alarm</span>
+                <span>Recordatorios diarios</span>
+            </a>
+            <a href="recordatorios-varios.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">check_box</span>
+                <span>Recordatorios varios</span>
+            </a>
+            <a href="finanzas.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">account_balance_wallet</span>
+                <span>Finanzas</span>
+            </a>
+            <a href="salud.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">favorite</span>
+                <span>Salud</span>
+            </a>
+            <a href="ocio.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">local_library</span>
+                <span>Ocio</span>
+            </a>
+            <a href="gestion-emocional.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">psychology</span>
+                <span>Gestión emocional</span>
+            </a>
+            <a href="relaciones-y-limites.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">shield</span>
+                <span>Relaciones y límites</span>
+            </a>
+            <a href="desarrollo-personal.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">trending_up</span>
+                <span>Desarrollo personal</span>
+            </a>
+            <a href="habitos-y-disciplina.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">local_fire_department</span>
+                <span>Hábitos y disciplina</span>
+            </a>
+            <a href="accesos-directos.html" class="flex items-center gap-3 px-4 py-2 text-[#ff5f52] bg-[#ff5f52]/10 border border-[#ff5f52]/20 rounded-xl font-semibold transition-all">
+                <span class="material-symbols-outlined">bolt</span>
+                <span>Accesos directos</span>
+            </a>
+        </nav>
+
+        <div class="pt-3 mt-3 border-t border-white/[0.08] flex items-center gap-3 px-2">
+            <div class="w-8 h-8 rounded-full bg-[#ff5f52]/15 border border-[#ff5f52]/30 flex items-center justify-center text-[#ff5f52] font-bold text-xs">S</div>
+            <div class="min-w-0">
+                <p class="text-[13px] font-semibold text-white leading-tight">Sabry</p>
+                <p class="text-[10px] text-[#83da85] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#83da85] inline-block"></span>Sistema activo</p>
+            </div>
+        </div>
+    </aside>
+
+    <div id="overlay" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden backdrop-blur-sm" onclick="toggleMenu()"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="min-h-screen lg:ml-64 flex flex-col">
+        <!-- TOP APP BAR -->
+        <header class="bg-[#08080a]/90 backdrop-blur-md border-b border-white/[0.08] sticky top-0 z-30">
+            <div class="flex justify-between items-center w-full px-container-padding py-4 max-w-[1200px] mx-auto">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMenu()" class="lg:hidden p-2 hover:bg-white/5 rounded-full transition-colors active:scale-95 text-[#ffb4aa]" title="Menú">
+                        <span class="material-symbols-outlined text-[20px]">menu</span>
+                    </button>
+                    <a href="inicio.html" class="lg:hidden p-2 hover:bg-white/5 rounded-full transition-colors text-[#a1a1aa] hover:text-white" title="Volver a Inicio" aria-label="Volver a Inicio">
+                        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+                    </a>
+                    <div class="w-9 h-9 rounded-lg overflow-hidden hidden sm:flex items-center justify-center shadow-lg flex-shrink-0">
+                        <img src="./grafica/logo 1-1 NF.png" alt="Logo AsistenteSabry" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5 text-[10px] font-label-caps tracking-widest uppercase">
+                            <span class="text-[#a1a1aa]">ASISTENTESABRY</span>
+                            <span class="text-[#a1a1aa]/40 hidden sm:inline">/</span>
+                            <span class="text-[#a1a1aa] hidden sm:inline">INICIO</span>
+                            <span class="text-[#a1a1aa]/40">/</span>
+                            <span class="text-white font-bold">ACCESOS DIRECTOS</span>
+                        </div>
+                        <p class="sm:hidden text-sm font-extrabold text-white leading-tight mt-0.5">Accesos directos</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="window.SomaticShell && window.SomaticShell.abrirSpotlight()" class="hidden sm:inline-flex items-center gap-1.5 bg-[#1c1c1f] hover:bg-[#232326] border border-white/[0.08] text-[#a1a1aa] hover:text-white text-xs font-semibold px-3 py-1.5 rounded-full transition-all" title="Buscar módulos o acciones (Ctrl + K)">
+                        <span class="material-symbols-outlined text-[14px]">search</span>
+                        <span>Ctrl + K</span>
+                    </button>
+                    <button type="button" onclick="window.AsistenteAuth && window.AsistenteAuth.sincronizarAhora()" class="p-2 bg-[#1c1c1f] hover:bg-[#232326] border border-white/[0.08] rounded-full transition-colors active:scale-95 text-[#e5e2e1]" title="Sincronizar">
+                        <span class="material-symbols-outlined text-[18px]">sync</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 max-w-5xl w-full mx-auto px-6 sm:px-8 py-8 sm:py-10 space-y-8">
+            <div class="flex flex-col gap-3">
+                <div class="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-[#111115] border border-white/[0.08] text-xs font-medium text-[#f2f2f7]">
+                    <span class="w-2 h-2 rounded-full bg-[#ff5f52]"></span>
+                    <span>Lanzador Personal</span>
+                </div>
+                <h1 class="font-display-lg text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Accesos directos</h1>
+                <p class="text-sm text-[#a1a1aa] max-w-2xl leading-relaxed">
+                    Atajos esenciales y herramientas externas de confianza reunidos en un solo lugar para abrir sin fricción.
+                </p>
+            </div>
+
+            <!-- SECCIÓN CONTRASEÑAS -->
+            <section class="flex flex-col gap-3.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-[20px] text-[#ff5f52]">vpn_key</span>
+                        <h2 class="font-headline-md text-lg font-bold text-white">Contraseñas</h2>
+                    </div>
+                    <span class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#a1a1aa]">BÓVEDA EXTERNA</span>
+                </div>
+
+                <a href="https://contras.ai.studio/" target="_blank" rel="noopener noreferrer"
+                   class="group bg-[#111115] hover:bg-[#18181f] border border-white/[0.08] hover:border-[#ff5f52]/30 rounded-2xl p-5 flex items-center justify-between gap-4 transition-all shadow-md">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-[#ff5f52]/10 border border-[#ff5f52]/20 flex items-center justify-center text-[#ff5f52] shrink-0">
+                            <span class="material-symbols-outlined text-[22px]">shield_lock</span>
+                        </div>
+                        <div class="flex flex-col gap-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#ffb961]">SEGURIDAD PERSONAL</span>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-[#83da85]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#83da85]"></span>
+                                    Cifrado Local
+                                </span>
+                            </div>
+                            <p class="font-headline-md text-base font-bold text-white truncate">
+                                ClaveFuerte — Bóveda Personal de Contraseñas
+                            </p>
+                            <p class="text-xs text-[#a1a1aa]">
+                                Acceso directo a tus credenciales y claves resguardadas fuera del menú lateral.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="w-9 h-9 rounded-lg bg-white/[0.04] group-hover:bg-white/[0.08] border border-white/10 flex items-center justify-center text-[#a1a1aa] group-hover:text-white transition-colors shrink-0">
+                        <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+                    </div>
+                </a>
+            </section>
+        </div>
+
+        <footer class="w-full pt-8 pb-24 lg:pb-8 mt-8 border-t border-[#232326] bg-[#0e0e0e]">
+            <div class="max-w-[1200px] mx-auto px-container-padding flex flex-col sm:flex-row justify-between items-center gap-4 text-[12px] text-[#8e8e93]">
+                <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#83da85]"></span>
+                    GitHub Pages Release · <strong id="footer-version" class="text-white">v4.103</strong>
+                </span>
+                <span>Sabri Studios © 2026</span>
+            </div>
+        </footer>
+    </main>
+
+    <script src="./src/utils/realtime_config.js"></script>
+    <script src="./src/utils/realtime_client.js"></script>
+    <script src="./src/utils/auth_shell.js"></script>
+    <script src="./src/utils/realtime_bridge.js"></script>
+    <script src="./src/utils/somatic_shell.js"></script>
+    <script>
+        function toggleMenu() {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("overlay");
+            const isOpen = !sidebar.classList.contains("-translate-x-full");
+            sidebar.classList.toggle("-translate-x-full", isOpen);
+            overlay.classList.toggle("hidden", isOpen);
+        }
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./sw.js").catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>

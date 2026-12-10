@@ -43,7 +43,7 @@
     { titulo: "Relaciones y límites", desc: "Afirmaciones y frases asertivas CNV", href: "relaciones-y-limites.html", icon: "shield" },
     { titulo: "Desarrollo personal", desc: "Comunicación, autoestima y autoconocimiento", href: "desarrollo-personal.html", icon: "trending_up" },
     { titulo: "Hábitos y disciplina", desc: "Rachas semanales y aprendizaje continuo", href: "habitos-y-disciplina.html", icon: "local_fire_department" },
-    { titulo: "Contras AI Studio", desc: "Acceso externo en nueva pestaña", href: "https://contras.ai.studio/", icon: "open_in_new", externo: true },
+    { titulo: "Accesos directos", desc: "Contraseñas (ClaveFuerte) y herramientas", href: "accesos-directos.html", icon: "bolt" },
   ];
 
   const PREFS_DEFAULT = {
@@ -230,9 +230,6 @@
           <span class="material-symbols-outlined text-[16px]">photo_camera</span>
           <span class="hidden sm:inline">Escanear</span>
         </button>
-        <button type="button" onclick="window.SomaticShell.abrirExportar()" class="p-1.5 rounded-full hover:bg-white/[0.08] text-[#38bdf8] flex items-center" title="Exportar Resumen">
-          <span class="material-symbols-outlined text-[17px]">ios_share</span>
-        </button>
         <button id="ss-btn-sync" type="button" onclick="window.AsistenteAuth && window.AsistenteAuth.abrirModalSync()" class="relative p-1.5 rounded-full hover:bg-white/[0.08] text-[#83da85] flex items-center" title="Estado de sincronización con Notion">
           <span id="ss-sync-icon" class="material-symbols-outlined text-[17px]">cloud_done</span>
           <span id="ss-sync-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#ff5f52] text-white text-[10px] font-extrabold items-center justify-center">0</span>
@@ -346,24 +343,6 @@
         </div>
       </div>
 
-      <!-- MODAL EXPORTAR -->
-      <div id="ss-modal-exportar" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="window.SomaticShell.cerrarTodo()">
-        <div class="w-full max-w-md rounded-2xl bg-[#111115] border border-white/[0.12] p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
-          <div class="flex items-center justify-between">
-            <h3 class="text-lg font-extrabold text-white">Centro de Exportación</h3>
-            <button type="button" onclick="window.SomaticShell.cerrarTodo()" class="p-1.5 rounded-full hover:bg-white/10 text-[#8e8e93]">
-              <span class="material-symbols-outlined text-[20px]">close</span>
-            </button>
-          </div>
-          <p class="text-[13px] text-[#a1a1aa]">Generá un resumen limpio de esta vista en Markdown o imprimí en PDF A4 sin exponer tokens locales.</p>
-          <div class="flex gap-2.5">
-            <button type="button" onclick="window.SomaticShell._copiarMarkdown()" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1c1c1f] hover:bg-[#232326] text-white text-xs font-bold">Copiar Markdown</button>
-            <button type="button" onclick="window.print()" class="flex-1 py-2.5 px-3 rounded-xl bg-[#38bdf8] text-[#08080a] text-xs font-bold">Imprimir / PDF (Ctrl+P)</button>
-          </div>
-          <p id="ss-export-msg" class="text-[12px] text-[#83da85] hidden"></p>
-        </div>
-      </div>
-
       <!-- MODAL TOKEN GITHUB (GLOBAL) -->
       <div id="ss-modal-token" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="window.SomaticShell.cerrarTodo()">
         <div class="w-full max-w-md rounded-2xl bg-[#111115] border border-white/[0.12] p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
@@ -400,7 +379,7 @@
 
   const SomaticShell = {
     cerrarTodo() {
-      ["ss-modal-spotlight", "ss-drawer-notifs", "ss-modal-prefs", "ss-modal-atajos", "ss-modal-exportar", "ss-modal-token", "ss-modal-cuenta", "ss-modal-sync"].forEach((id) => {
+      ["ss-modal-spotlight", "ss-drawer-notifs", "ss-modal-prefs", "ss-modal-atajos", "ss-modal-token", "ss-modal-cuenta", "ss-modal-sync"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
       });
@@ -422,7 +401,6 @@
         { titulo: "Notificaciones Somáticas (Ctrl+Shift+N)", desc: "Abrir feed calmo o Mini Pausa 60s", icon: "notifications_active", fn: "window.SomaticShell.abrirNotificaciones()" },
         { titulo: "Preferencias de Alertas Somáticas", desc: "Cero Culpa, Blindaje Nocturno, Protección Lútea", icon: "tune", fn: "window.SomaticShell.abrirPreferencias()" },
         { titulo: "Atajos de Teclado & Modo Focus", desc: "Cheat sheet y presets de energía", icon: "keyboard", fn: "window.SomaticShell.abrirAtajos()" },
-        { titulo: "Centro de Exportación", desc: "Copiar Markdown o imprimir PDF A4", icon: "ios_share", fn: "window.SomaticShell.abrirExportar()" },
         { titulo: "Sincronización y Pendientes", desc: "Estado en tiempo real y cola offline", icon: "cloud_done", fn: "window.AsistenteAuth && window.AsistenteAuth.abrirModalSync()" },
         { titulo: "Cuenta, Dispositivos & Cambiar PIN", desc: "Seguridad, dispositivos registrados y cerrar sesión", icon: "manage_accounts", fn: "window.AsistenteAuth && window.AsistenteAuth.abrirCuenta()" },
       ];
@@ -1222,27 +1200,6 @@
     _setFocusPreset(preset) {
       try { localStorage.setItem(FOCUS_KEY, preset); } catch (e) {}
       this.abrirAtajos();
-    },
-    abrirExportar() {
-      _injectShell();
-      this.cerrarTodo();
-      const m = document.getElementById("ss-modal-exportar");
-      m.classList.remove("hidden"); m.classList.add("flex");
-      const msg = document.getElementById("ss-export-msg");
-      if (msg) msg.classList.add("hidden");
-    },
-    _copiarMarkdown() {
-      const titulo = document.title || "AsistenteSabry";
-      const h1 = (document.querySelector("h1") || {}).innerText || titulo;
-      const md = `# ${h1}\n\n- Exportado: ${new Date().toLocaleString("es-AR")}\n- URL: ${location.pathname}\n`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(md).catch(() => {});
-      }
-      const msg = document.getElementById("ss-export-msg");
-      if (msg) {
-        msg.textContent = "✓ Resumen Markdown copiado al portapapeles.";
-        msg.classList.remove("hidden");
-      }
     },
     _leerToken() {
       try { return localStorage.getItem("asistente_sabry:github_pat") || ""; } catch (_e) { return ""; }

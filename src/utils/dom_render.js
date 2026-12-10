@@ -335,8 +335,6 @@ function inicializarCommandPalette() {
       { id: "ocr", match: "escanear foto ocr texto frase libro afirmacion", icon: "photo_camera", color: "text-[#83da85]", label: "Escanear foto / texto (OCR → Notion)", badge: "Rápido", fn: "abrirAccesoRapidoOCR()" },
       { id: "focus", match: "focus zen atajos teclado shortcuts", icon: "center_focus_strong", color: "text-[#00aaff]", label: "Atajos de teclado & Modo Focus / Zen", badge: "Shift+?", fn: "abrirModalAtajosFocus()" },
       { id: "notif", match: "notificaciones somaticas feed avisos drawer campana", icon: "notifications", color: "text-[#ff5f52]", label: "Centro de Notificaciones Somáticas", badge: "Ctrl+Shift+N", fn: "abrirDrawerNotificaciones()" },
-      { id: "export", match: "exportar reporte pdf markdown clinico financiero", icon: "download", color: "text-[#ffb961]", label: "Centro de Exportación (PDF / Markdown)", badge: "Reporte", fn: "abrirCentroExportacion()" },
-      { id: "pin", match: "pin bloqueo seguridad candado perfil", icon: "lock", color: "text-[#a855f7]", label: "Bloqueo PIN de privacidad", badge: "PIN", fn: "abrirModalPin()" },
     ].filter((a) => !term || a.match.includes(term));
 
     listEl.innerHTML = (filtrados.length === 0 && accionesExtra.length === 0
@@ -814,29 +812,11 @@ function abrirDrawerNotificaciones() {
   drawer.classList.add("flex");
 }
 
-function inicializarBloqueoPin() {
-  if (typeof document === "undefined") return;
-  const sidebar = document.getElementById("sidebar");
-  if (!sidebar || document.getElementById("btn-sidebar-pin")) return;
-  const perfil = sidebar.querySelector(".border-t");
-  if (perfil) {
-    const btn = document.createElement("button");
-    btn.id = "btn-sidebar-pin";
-    btn.type = "button";
-    btn.title = "Bloqueo PIN";
-    btn.className = "ml-auto p-1 rounded-md hover:bg-white/10 text-[#8e8e93] hover:text-[#ff5f52] transition-colors";
-    btn.innerHTML = `<span class="material-symbols-outlined text-[14px]">lock</span>`;
-    btn.addEventListener("click", abrirModalPin);
-    perfil.appendChild(btn);
-  }
-}
-
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => {
     inicializarCommandPalette();
     aplicarModoFocus();
     inicializarResguardoOffline();
-    inicializarBloqueoPin();
   });
 }
 

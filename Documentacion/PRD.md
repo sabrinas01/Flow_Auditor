@@ -5,7 +5,7 @@
 * **Marca Asociada:** Sabri Studios
 * **Rol de Gobierno:** IT Functional Analyst (Sabrina) & Mentor Técnico de IA
 * **Estado:** Listo para Desarrollo (Base Lineal Validada)
-* **Versión:** 4.103
+* **Versión:** 4.104
 * **Zona Horaria de Referencia:** GMT -3 (San Juan, Argentina)
 
 ## 🎯 2. Visión General y Contexto
@@ -119,7 +119,8 @@ Tasa = (Σ Consistencia de las tareas creadas en el día / Total de Tareas Cread
 
 | Versión | Fecha | Descripción del cambio |
 | :--- | :--- | :--- |
-| **v4.103** *(Actual)* | Diciembre 2026 | **Acceso directo a ClaveFuerte en Inicio (Stitch "Inicio · Accesos Directos"):** la sección "Accesos directos" de `inicio.html` suma una tercera tarjeta, "ClaveFuerte — Bóveda Personal de Contraseñas", que abre `https://contras.ai.studio/` en pestaña nueva, junto a los accesos de Finanzas y Salud (no los reemplaza). Ver `SRS.md` v4.103. |
+| **v4.104** *(Actual)* | Diciembre 2026 | **Limpieza de Centro de Exportación & PIN local viejo + Nueva pantalla `Accesos directos` (`accesos-directos.html`):** se elimina todo lo referente al Centro de Exportación (dock flotante, modal `#ss-modal-exportar` y `Ctrl + K`) y al antiguo botón candado/PIN del pie del sidebar (manteniendo Google Login + PIN de 6 dígitos en el acceso). Se quita `Contras AI Studio` del pie del sidebar y se crea la nueva ruta `accesos-directos.html` como ítem del sidebar (desktop y mobile) con la sección `Contraseñas` → `ClaveFuerte — Bóveda Personal de Contraseñas` (`https://contras.ai.studio/`). Ver `SRS.md` v4.104. |
+| **v4.103** | Diciembre 2026 | **Acceso directo a ClaveFuerte en Inicio (Stitch "Inicio · Accesos Directos"):** la sección "Accesos directos" de `inicio.html` suma una tercera tarjeta, "ClaveFuerte — Bóveda Personal de Contraseñas", que abre `https://contras.ai.studio/` en pestaña nueva, junto a los accesos de Finanzas y Salud (no los reemplaza). Ver `SRS.md` v4.103. |
 | **v4.102** | Diciembre 2026 | **Alineación Stitch en Planificador, Finanzas, Recordatorios Diarios y Agenda Personal:** (1) Planificador unifica UI Obsidian/WCAG AA (`PLANIFICACIÓN SOMÁTICA · BLOQUES DE TIEMPO`, contraste `#08080a` sobre `#ff5f52`, bloques completados en esmeralda y botón individual `sync Notion` por tarjeta en `2 MINUTOS`); (2) Finanzas se organiza en 3 pestañas interactivas (`Resumen y Movimientos`, `Presupuesto Mensual` por categoría con topes locales y `Proyección Cuotas TC`); (4) Recordatorios Diarios incorpora estado vacío compasivo (`Sin tareas pendientes por ahora ✨`) y Agenda Personal suma hints y atajos `Esc` / `Ctrl + ↵` en sus modales. Ver `SRS.md` v4.102. |
 | **v4.101** | Diciembre 2026 | **Lectura/Escritura en Tiempo Real en Notion vía Cloudflare Workers + Google Auth + PIN 6 dígitos:** se incorpora API serverless gratuita en Cloudflare Workers + KV (`develop` y `production`), manteniendo GitHub Pages y el cron horario como respaldo. Incluye acceso exclusivo con cuenta Google autorizada + PIN de 6 dígitos no trivial recuperable (sesión 24 hs, bloqueo al 3.º intento fallido, registro/revocación de dispositivos y cambio de PIN desde el perfil del sidebar), caché local por módulo, cola offline de pendientes con detalle de error y reintento automático, y exclusión en la bandeja del Planificador de toda tarea cuyo estado pertenezca al grupo `Complete` de Notion. Ver `SRS.md` v4.101. |
 | **v4.100** | Diciembre 2026 | **Bandeja rápida 2 MINUTOS en Planificador:** escritorio permite separar tareas pendientes no programadas y sincronizar en lote las resueltas; móvil incorpora las vistas Pendientes / 2 minutos / Grilla horaria. La persistencia por día y los reintentos protegen la cola y el contador de duplicados. Ver `SRS.md` v4.100. |
