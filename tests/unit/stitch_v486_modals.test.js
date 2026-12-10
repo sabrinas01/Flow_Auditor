@@ -23,6 +23,8 @@ describe('Pantallas Stitch v4.86 — Detalle de Evento, Foco Diario y Vacíos Co
     const html = fs.readFileSync(path.join(__dirname, '../../inicio.html'), 'utf8');
     expect(html).toContain('id="widget-foco-inicio"');
     expect(html).toContain('id="widget-accesos-inicio"');
+    expect(html).toContain('id="acceso-clavefuerte"');
+    expect(html).toContain('href="https://contras.ai.studio/"');
     expect(html).toContain('function _resolverNombreFaseSelect');
     expect(html).toContain('asistente_sabry:focus_mode');
     expect(html).toContain('id="modal-foco-diario"');

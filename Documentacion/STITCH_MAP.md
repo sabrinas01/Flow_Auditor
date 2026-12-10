@@ -21,6 +21,7 @@
 | Pantalla / Artefacto en Stitch | Versión | Implementación en código |
 |---|---|---|
 | [`Time Blocking Diario en Inicio (v4.96)`](https://stitch.google.com/projects/702878091760301103?node-id=dd3b3b628f034578879ee6669bd4f132) | `v4.96` / `v4.100` | [`planificador.html`](../planificador.html) (`#widget-time-blocking`, grilla desktop, bandeja filtrable, bandeja rápida 2 MINUTOS con drag-and-drop/sincronización en lote, y vistas móviles Pendientes / 2 minutos / Grilla horaria) |
+| [`Inicio · Accesos Directos (v4.87)`](https://stitch.google.com/projects/702878091760301103?node-id=node_13216534180944388546) (desktop) y [`Mobile`](https://stitch.google.com/projects/702878091760301103?node-id=node_9690940483393957767) | `v4.103` | [`inicio.html`](../inicio.html) (`#widget-accesos-inicio` → tarjeta `#acceso-clavefuerte` con enlace a `https://contras.ai.studio/`, junto a los accesos de Finanzas y Salud) |
 | [`Time Blocking - Bloque Manual y Aviso Solapamiento (v4.96)`](https://stitch.google.com/projects/702878091760301103?node-id=71251b547e864fc7be357eb322053d23) | `v4.96` / `v4.100` | [`planificador.html`](../planificador.html) (`#modal-tb-manual`, `#modal-tb-solapamiento`, `#modal-tb-confirm-sync` y mini-timer) |
 
 ## 2. Agenda Personal (`agenda-personal.html`)
