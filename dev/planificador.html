@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Planificador - AsistenteSabry</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0e0e0e">
+    <link rel="icon" href="./grafica/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="./grafica/icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AsistenteSabry">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0..1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+    <style>
+        body {
+            background-color: #08080a;
+            color: #e5e2e1;
+            -webkit-tap-highlight-color: transparent;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-card {
+            background: #111115;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+        }
+        #widget-time-blocking {
+            border-left-color: #ff5f52;
+        }
+        #sidebar { transition: transform 0.3s ease; }
+        .spin-animation { animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="font-body-md text-body-md overflow-x-hidden antialiased">
+    <script>
+        const timestampLocalStr = "10/12/2026 00:54:21";
+        const timestampNextStr = "10/12/2026 01:54:21";
+        const timestampServerStr = "10/12/2026 03:54:21";
+        const appVersionStr = "v4.103";
+        const inicioFocoHistorial = [{"id": "431a38bb-7a6e-818b-8e4b-c47ab5765420", "fecha": "2026-12-09", "intencion": "Elegir la calma por sobre la prisa. Atender lo crucial sin sobrecargas.", "fase_ciclo": "Folicular", "dia_ciclo": 11, "disponibilidad": "Alta Capacidad", "modo_focus": false, "microtareas_2min": 0, "prioridades": [{"texto": "Entreno de fuerza de 15'", "tag": "Meta física", "hecha": false}, {"texto": "Ajustar flujo de prospeccion", "tag": "Meta mental", "hecha": false}, {"texto": "", "tag": "", "hecha": false}]}, {"id": "42fa38bb-7a6e-8165-a7a3-f9f4fcac8c15", "fecha": "2026-12-07", "intencion": "Avanzar con claridad en un proyecto: un bloque profundo a la vez, sin dispersarme.", "fase_ciclo": "Folicular", "dia_ciclo": 9, "disponibilidad": "Alta Capacidad", "modo_focus": false, "microtareas_2min": 0, "prioridades": [{"texto": "Entrenar movilidad y fueza", "tag": "Meta física", "hecha": false}, {"texto": "Trabajar en SS", "tag": "Meta mental", "hecha": true}, {"texto": "", "tag": "", "hecha": false}]}, {"id": "42da38bb-7a6e-8131-9974-e077509eea82", "fecha": "2026-12-05", "intencion": "Aprovechar mi pico de energía para crear, decidir y comunicar con seguridad.", "fase_ciclo": "Folicular", "dia_ciclo": 7, "disponibilidad": "Moderada / Estable", "modo_focus": true, "microtareas_2min": 0, "prioridades": [{"texto": "", "tag": "", "hecha": false}, {"texto": "", "tag": "", "hecha": false}, {"texto": "", "tag": "", "hecha": false}]}, {"id": "42ba38bb-7a6e-8101-9285-d9c5597db07d", "fecha": "2026-12-03", "intencion": "Avanzar con claridad en un proyecto: un bloque profundo a la vez, sin dispersarme.", "fase_ciclo": "Folicular", "dia_ciclo": 5, "disponibilidad": "Alta Capacidad", "modo_focus": false, "microtareas_2min": 3, "prioridades": [{"texto": "Entrenar movilidad", "tag": "Meta física", "hecha": false}, {"texto": "Trabajar en SS", "tag": "Meta mental", "hecha": true}, {"texto": "Responder wsp de gente que me importa", "tag": "Meta social/espiritual", "hecha": true}]}, {"id": "426a38bb-7a6e-8067-a357-e16b579cd5b7", "fecha": "2026-12-02", "intencion": "Elegir la calma por sobre la prisa. Atender lo crucial sin sobrecargas.", "fase_ciclo": "Folicular", "dia_ciclo": 4, "disponibilidad": "Alta Capacidad", "modo_focus": false, "microtareas_2min": 2, "prioridades": [{"texto": "Entrenar movilidad", "tag": "Meta física", "hecha": false}, {"texto": "Trabajar en sibemol", "tag": "Meta mental", "hecha": true}, {"texto": "Responder wsp de gente que me importa", "tag": "Meta social/espiritual", "hecha": true}]}, {"id": "429a38bb-7a6e-81d9-8a22-dd12aea5b78c", "fecha": "2026-12-01", "intencion": "Avanzar con claridad en un proyecto: un bloque profundo a la vez, sin dispersarme.", "fase_ciclo": "Folicular", "dia_ciclo": 3, "disponibilidad": "Alta Capacidad", "modo_focus": false, "microtareas_2min": 0, "prioridades": [{"texto": "Entrenar movilidad", "tag": "Meta física", "hecha": false}, {"texto": "Trabajar en sibemol", "tag": "Meta mental", "hecha": false}, {"texto": "1 respiración consiente", "tag": "Meta social/espiritual", "hecha": true}]}, {"id": "428a38bb-7a6e-813a-b4ca-f454f5ac57bd", "fecha": "2026-11-30", "intencion": "Elegir la calma por sobre la prisa. Atender lo crucial sin sobrecargas.", "fase_ciclo": "Folicular", "dia_ciclo": 2, "disponibilidad": "Moderada / Estable", "modo_focus": true, "microtareas_2min": 0, "prioridades": [{"texto": "Entrenar movilidad", "tag": "Meta física", "hecha": false}, {"texto": "Trabajar en sibemol", "tag": "Meta mental", "hecha": true}, {"texto": "1 respiración consiente", "tag": "", "hecha": true}]}, {"id": "426a38bb-7a6e-811d-a1c9-d266a9f54c08", "fecha": "2026-11-28", "intencion": "Avanzar con claridad en un proyecto: un bloque profundo a la vez, sin dispersarme.", "fase_ciclo": "Menstrual", "dia_ciclo": 5, "disponibilidad": "Baja / Resguardo", "modo_focus": false, "microtareas_2min": 0, "prioridades": [{"texto": "Caminata por la calle 11", "tag": "Meta física", "hecha": false}, {"texto": "Trabajar en Brief de Sibemol", "tag": "Meta mental", "hecha": true}, {"texto": "LLamada con Mary A", "tag": "Meta social/espiritual", "hecha": true}]}];
+        const inicioTimeBlocks = [{"id": "431a38bb-7a6e-8121-b468-d1b090e8f878", "titulo": "Limpiar basurero del baño", "fecha": "2026-12-09", "inicio_min": 1170, "fin_min": 1185, "origen": "Varios", "origen_id": "431a38bb-7a6e-81db-b76f-cb609bd7345c", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "431a38bb-7a6e-8126-8727-eb6c1d12d735", "titulo": "Limpiar basurero del lavadero", "fecha": "2026-12-09", "inicio_min": 1155, "fin_min": 1170, "origen": "Varios", "origen_id": "431a38bb-7a6e-8131-adc1-d749eaa3823a", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "431a38bb-7a6e-81ac-90da-ca33917da463", "titulo": "Merendar", "fecha": "2026-12-09", "inicio_min": 1050, "fin_min": 1080, "origen": "Diario", "origen_id": "431a38bb-7a6e-8179-b09f-cc83db845aaf", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "42fa38bb-7a6e-81e2-84bf-d696c1285efe", "titulo": "Trabajar en SS", "fecha": "2026-12-07", "inicio_min": 450, "fin_min": 510, "origen": "Meta", "origen_id": "meta:2026-12-07:1", "completado": true, "estado_anterior": "Pendiente", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "42da38bb-7a6e-8136-94d7-c15578388102", "titulo": "Trabajar en cursos de Barbi", "fecha": "2026-12-05", "inicio_min": 915, "fin_min": 1035, "origen": "Manual", "origen_id": "", "completado": false, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42da38bb-7a6e-811d-b0a6-d9fb0c5d99c3", "titulo": "☕ Pausa", "fecha": "2026-12-05", "inicio_min": 1035, "fin_min": 1050, "origen": "Manual", "origen_id": "", "completado": false, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42da38bb-7a6e-816a-b9ee-db2828ff9741", "titulo": "Trabajar en especificacion de funcionalidades del asistente de sabri studios", "fecha": "2026-12-05", "inicio_min": 720, "fin_min": 795, "origen": "Manual", "origen_id": "", "completado": false, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42ba38bb-7a6e-81e8-9081-dbe50b60433a", "titulo": "☕ Pausa", "fecha": "2026-12-03", "inicio_min": 900, "fin_min": 915, "origen": "Manual", "origen_id": "", "completado": false, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42ba38bb-7a6e-8195-942e-cefe0006f4ec", "titulo": "Trabajar en tareas de asistente y SS", "fecha": "2026-12-03", "inicio_min": 915, "fin_min": 990, "origen": "Manual", "origen_id": "", "completado": true, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42ba38bb-7a6e-81e1-8b32-d0a558bd87dc", "titulo": "☕ Descanso", "fecha": "2026-12-03", "inicio_min": 900, "fin_min": 915, "origen": "Manual", "origen_id": "", "completado": true, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42ba38bb-7a6e-81b9-8fa4-fa1c092633b4", "titulo": "Guardar ropa limpia", "fecha": "2026-12-03", "inicio_min": 585, "fin_min": 600, "origen": "Diario", "origen_id": "42ba38bb-7a6e-810c-a964-e61079042b65", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "42ba38bb-7a6e-8127-859a-f28f42e21f3f", "titulo": "Reu con Flor", "fecha": "2026-12-03", "inicio_min": 660, "fin_min": 855, "origen": "Manual", "origen_id": "", "completado": true, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42ba38bb-7a6e-810f-98a8-cac0959a6932", "titulo": "Almorzar", "fecha": "2026-12-03", "inicio_min": 855, "fin_min": 900, "origen": "Diario", "origen_id": "42ba38bb-7a6e-819b-a311-e0f2cc5b97af", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "42ba38bb-7a6e-81c0-8195-e6bfc8b6d2e6", "titulo": "😴 Dormir", "fecha": "2026-12-03", "inicio_min": 90, "fin_min": 570, "origen": "Manual", "origen_id": "", "completado": true, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42aa38bb-7a6e-8139-9c35-d7da35232b79", "titulo": "Trabajar en SS", "fecha": "2026-12-02", "inicio_min": 1080, "fin_min": 1260, "origen": "Manual", "origen_id": "", "completado": true, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42aa38bb-7a6e-811f-8a13-fea10bc2abdd", "titulo": "[SOLO PREGUNTAR] Llenar tanque y bidones de agua-Tarde", "fecha": "2026-12-02", "inicio_min": 1050, "fin_min": 1065, "origen": "Diario", "origen_id": "42aa38bb-7a6e-8194-aeb9-ccade4c29f81", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "42aa38bb-7a6e-8165-9ce3-c4f1a5a223b7", "titulo": "Merendar", "fecha": "2026-12-02", "inicio_min": 1035, "fin_min": 1065, "origen": "Diario", "origen_id": "42aa38bb-7a6e-819b-bfd6-feb7ab46203b", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "42aa38bb-7a6e-81ec-9f9d-e2dafc4347f3", "titulo": "Trabajar en SS y Mejoras del Asistente", "fecha": "2026-12-02", "inicio_min": 900, "fin_min": 1035, "origen": "Manual", "origen_id": "", "completado": true, "estado_anterior": "", "estado_origen_actual": "", "nota": ""}, {"id": "42aa38bb-7a6e-8195-bb15-cfa760f56973", "titulo": "Trabajar en sibemol", "fecha": "2026-12-02", "inicio_min": 645, "fin_min": 720, "origen": "Meta", "origen_id": "meta:2026-12-02:1", "completado": true, "estado_anterior": "Pendiente", "estado_origen_actual": "Hecha", "nota": ""}, {"id": "429a38bb-7a6e-8100-bd68-e1b27c630b42", "titulo": "Merendar", "fecha": "2026-12-01", "inicio_min": 1035, "fin_min": 1065, "origen": "Diario", "origen_id": "429a38bb-7a6e-8167-9896-d4d8285294af", "completado": true, "estado_anterior": "Sin empezar", "estado_origen_actual": "Hecha", "nota": ""}];
+        const inicioTrayData = {"diariosHoy": [{"id": "432a38bb-7a6e-81fb-8e81-d424c41f94f9", "nombre": "Colación-Mañana", "estado": "Sin empezar", "tipo_estado": "status"}, {"id": "432a38bb-7a6e-8127-b771-f17e97d08899", "nombre": "[SOLO PREGUNTAR] Llenar tanque y bidones de agua-Mañana", "estado": "Sin empezar", "tipo_estado": "status"}, {"id": "432a38bb-7a6e-8144-8865-f25b07a37e66", "nombre": "Desayunar", "estado": "Sin empezar", "tipo_estado": "status"}, {"id": "432a38bb-7a6e-81ff-8b59-e51017b8855e", "nombre": "Armar cama", "estado": "Sin empezar", "tipo_estado": "status"}], "variosHoy": [{"id": "432a38bb-7a6e-8128-bd53-fa99b49bfe82", "nombre": "Cargar auriculares inalámbricos grises", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Electronica", "periodo": "QUINCENAL", "fecha": "2026-12-10"}, {"id": "430a38bb-7a6e-8171-8f77-d55170b6b7dd", "nombre": "Arma cama con sábanas limpias", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Hogar", "periodo": "SEMANAL", "fecha": "2026-12-10"}, {"id": "42fa38bb-7a6e-815f-a1f2-da948e1bd1ee", "nombre": "Lavar toalla de pies", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Higiene", "periodo": "SEMANAL", "fecha": "2026-12-10"}, {"id": "42fa38bb-7a6e-81d1-b0ae-eba4f9cef079", "nombre": "Lavar toalla de pelo y toallón", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Higiene", "periodo": "SEMANAL", "fecha": "2026-12-10"}, {"id": "42ea38bb-7a6e-819f-858f-e9874aebe9cb", "nombre": "Depilarme las cejas", "estado": "Sin empezar", "prioridad": "ALTA", "area": "Belleza", "periodo": "SEMANAL", "fecha": "2026-12-10"}, {"id": "42da38bb-7a6e-8151-b0ff-f7711ceb1171", "nombre": "[RECORDARLE A MAMÁ] Limpiar filtros lavarropa", "estado": "Sin empezar", "prioridad": "BAJA", "area": "Hogar", "periodo": "MENSUAL", "fecha": "2026-12-10"}, {"id": "426a38bb-7a6e-811d-8639-e0572be7ac38", "nombre": "Limpiar y acondicionar mi bici", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Hogar", "periodo": "QUINCENAL", "fecha": "2026-12-10"}, {"id": "426a38bb-7a6e-8187-a623-eb9f93c68720", "nombre": "Lavar peines", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Higiene", "periodo": "QUINCENAL", "fecha": "2026-12-10"}, {"id": "426a38bb-7a6e-8130-b628-f84108b3301a", "nombre": "Limpiar rueditas de la silla", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Hogar", "periodo": "MENSUAL", "fecha": "2026-12-10"}, {"id": "425a38bb-7a6e-81a5-b7aa-ec52cd79f13b", "nombre": "Lavar portacepillos", "estado": "Sin empezar", "prioridad": "BAJA", "area": "Higiene", "periodo": "QUINCENAL", "fecha": "2026-12-10"}, {"id": "425a38bb-7a6e-8176-8001-f2205c9e6225", "nombre": "Desinfectar cepillo dental", "estado": "Sin empezar", "prioridad": "ALTA", "area": "Higiene", "periodo": "MENSUAL", "fecha": "2026-12-10"}, {"id": "419a38bb-7a6e-81e1-9070-fc753ca8bb3a", "nombre": "Lavar ducha (Lavadero)", "estado": "Sin empezar", "prioridad": "BAJA", "area": "Hogar", "periodo": "MENSUAL", "fecha": "2026-12-10"}], "variosSinFecha": [], "agendaHoy": [], "agendaManana": []};
+    </script>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col p-4 bg-[#0c0c0f]/95 backdrop-blur-xl border-r border-white/[0.08] w-64 -translate-x-full lg:translate-x-0">
+        <div class="flex items-center gap-3 mb-5 px-2">
+            <img src="./grafica/logo 1-1 NF.png" alt="Logo AsistenteSabry" class="w-10 h-10 rounded-lg object-cover">
+            <div>
+                <h2 class="font-display-lg text-white text-[17px] font-bold leading-tight">Asistente de Sabry</h2>
+                <p class="text-[10px] text-[#8e8e93] tracking-widest uppercase mt-0.5">Planificador</p>
+            </div>
+        </div>
+        <nav class="flex-1 space-y-2">
+            <a href="inicio.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">home</span>
+                <span>Inicio</span>
+            </a>
+            <a href="agenda-personal.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">calendar_month</span>
+                <span>Agenda personal</span>
+            </a>
+            <a href="planificador.html" class="flex items-center gap-3 px-4 py-2 bg-[#ff5f52]/10 text-[#ff5f52] border border-[#ff5f52]/30 rounded-xl font-bold transition-all" aria-current="page">
+                <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">view_timeline</span>
+                <span>Planificador</span>
+            </a>
+            <a href="recordatorios-diarios.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">alarm</span>
+                <span>Recordatorios diarios</span>
+            </a>
+            <a href="recordatorios-varios.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">check_box</span>
+                <span>Recordatorios varios</span>
+            </a>
+            <a href="finanzas.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">account_balance_wallet</span>
+                <span>Finanzas</span>
+            </a>
+            <a href="salud.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">favorite</span>
+                <span>Salud</span>
+            </a>
+            <a href="ocio.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">local_library</span>
+                <span>Ocio</span>
+            </a>
+            <a href="gestion-emocional.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">psychology</span>
+                <span>Gestión emocional</span>
+            </a>
+            <a href="relaciones-y-limites.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">shield</span>
+                <span>Relaciones y límites</span>
+            </a>
+            <a href="desarrollo-personal.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">trending_up</span>
+                <span>Desarrollo personal</span>
+            </a>
+            <a href="habitos-y-disciplina.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">local_fire_department</span>
+                <span>Hábitos y disciplina</span>
+            </a>
+            <a href="accesos-directos.html" class="flex items-center gap-3 px-4 py-2 text-[#a1a1aa] hover:bg-white/[0.05] hover:text-white rounded-xl transition-all">
+                <span class="material-symbols-outlined">bolt</span>
+                <span>Accesos directos</span>
+            </a>
+        </nav>
+        <div class="pt-3 mt-3 border-t border-white/[0.08] flex items-center gap-3 px-2">
+            <div class="w-8 h-8 rounded-full bg-[#ff5f52]/15 border border-[#ff5f52]/30 flex items-center justify-center text-[#ff5f52] font-bold text-xs">S</div>
+            <div class="min-w-0">
+                <p class="text-[13px] font-semibold text-white leading-tight">Sabry</p>
+                <p class="text-[10px] text-[#83da85] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#83da85] inline-block"></span>Sistema activo</p>
+            </div>
+        </div>
+    </aside>
+
+    <div id="overlay" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden backdrop-blur-sm" onclick="toggleMenu()"></div>
+    <main class="min-h-screen lg:ml-64 flex flex-col">
+        <header class="bg-[#08080a]/90 backdrop-blur-md border-b border-white/[0.08] sticky top-0 z-30">
+            <div class="flex justify-between items-center w-full px-container-padding py-4 max-w-[1200px] mx-auto">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMenu()" class="lg:hidden p-2 hover:bg-white/5 rounded-full transition-colors active:scale-95 text-[#ffb4aa]" title="Menú" aria-label="Abrir menú">
+                        <span class="material-symbols-outlined text-[20px]">menu</span>
+                    </button>
+                    <div class="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center shadow-lg flex-shrink-0">
+                        <img src="./grafica/logo 1-1 NF.png" alt="Logo AsistenteSabry" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <span class="text-[16px] sm:text-[18px] font-headline-md font-extrabold text-white tracking-wider uppercase leading-none">ASISTENTESABRY</span>
+                        <p class="text-[10px] font-label-caps text-[#8e8e93] tracking-widest mt-0.5">PLANIFICADOR</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="window.SomaticShell && window.SomaticShell.abrirSpotlight()" class="hidden sm:inline-flex items-center gap-1.5 bg-[#1c1c1f] hover:bg-[#232326] border border-white/[0.08] text-[#a1a1aa] hover:text-white text-xs font-semibold px-3 py-1.5 rounded-full transition-all" title="Buscar módulos o acciones (Ctrl + K)">
+                        <span class="material-symbols-outlined text-[14px]">search</span>
+                        <span>Ctrl + K</span>
+                    </button>
+                    <button id="btn-refresh" type="button" onclick="recargarDashboard()" class="p-2 bg-[#1c1c1f] hover:bg-[#232326] border border-white/[0.08] rounded-full transition-colors active:scale-95 text-[#e5e2e1]" title="Actualizar">
+                        <span id="icon-refresh" class="material-symbols-outlined text-[18px]">refresh</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 max-w-[1200px] w-full mx-auto p-container-padding space-y-8">
+            <!-- TIME BLOCKING DIARIO (00:00 - 23:45) -->
+            <section id="widget-time-blocking" data-mobile-view="pendientes" class="glass-card rounded-2xl p-5 sm:p-7 border-l-4 border-l-[#ff5f52] space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="inline-flex items-center gap-1.5 text-[11px] font-label-caps text-[#ffb961] tracking-widest uppercase">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#ffb961]"></span>
+                            <span>PLANIFICACIÓN SOMÁTICA · BLOQUES DE TIEMPO</span>
+                        </p>
+                        <h1 class="mt-1 text-xl sm:text-2xl font-headline-md font-extrabold text-white">Time Blocking Diario</h1>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex items-center rounded-xl bg-[#18181f] border border-white/[0.08] p-1 gap-1">
+                            <button id="tb-btn-hoy" type="button" onclick="cambiarDiaTimeBlock(0)" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff5f52] text-[#08080a] transition-all">Hoy</button>
+                            <button id="tb-btn-manana" type="button" onclick="cambiarDiaTimeBlock(1)" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#a1a1aa] hover:text-white transition-all">Mañana →</button>
+                        </div>
+                        <button type="button" onclick="abrirModalBloqueManual(redondearSlot15(new Date().getHours()*60 + new Date().getMinutes(), false))" class="px-3.5 py-2 rounded-xl bg-[#ff5f52] hover:brightness-105 text-[#08080a] text-xs font-extrabold inline-flex items-center gap-1.5 transition-all">
+                            <span class="material-symbols-outlined text-[16px]">add</span>
+                            <span>Nuevo bloque manual</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tb-mobile-summary" class="hidden grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-[#18181d] border border-white/[0.08] p-3.5 relative overflow-hidden">
+                        <span class="absolute left-0 top-2 bottom-2 w-1 bg-[#ffb961] rounded-r-full"></span>
+                        <p class="pl-2 text-[10px] font-bold tracking-wider uppercase text-[#8e8e93]">Foco continuo</p>
+                        <p id="tb-mobile-focus-duration" class="pl-2 mt-0.5 text-lg font-extrabold text-[#ffb961]">0 min</p>
+                    </div>
+                    <div class="rounded-xl bg-[#18181d] border border-white/[0.08] p-3.5 relative overflow-hidden">
+                        <span class="absolute left-0 top-2 bottom-2 w-1 bg-[#83da85] rounded-r-full"></span>
+                        <p class="pl-2 text-[10px] font-bold tracking-wider uppercase text-[#8e8e93]">Bloques del día</p>
+                        <p id="tb-mobile-block-count" class="pl-2 mt-0.5 text-lg font-extrabold text-white">0 / 0</p>
+                    </div>
+                </div>
+
+                <div id="tb-alerta-sin-pausa" class="hidden px-4 py-2.5 rounded-xl bg-[#ffb961]/15 border border-[#ffb961]/40 text-[#ffb961] text-xs font-semibold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">warning</span>
+                    <span id="tb-alerta-sin-pausa-txt">Llevás más de 2 hs seguidas bloqueadas sin pausa — sumá un respiro de 15 min.</span>
+                </div>
+
+                <div id="tb-sync-backup-banner" class="hidden px-4 py-2.5 rounded-xl bg-[#ff5f52]/10 border border-[#ffb961]/40 text-[#ffb4aa] text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="material-symbols-outlined text-[18px] text-[#ffb961]">sync_problem</span>
+                        <span id="tb-sync-backup-txt" class="truncate">1 cambio guardado en respaldo local.</span>
+                    </div>
+                    <button type="button" onclick="reintentarSyncBackupTB()" class="px-3 py-1.5 rounded-lg bg-[#ffb961] text-[#2b1700] text-[11px] font-extrabold hover:brightness-105 transition-all flex items-center gap-1 flex-shrink-0">
+                        <span class="material-symbols-outlined text-[14px]">refresh</span>
+                        <span id="tb-sync-backup-btn-txt">Reintentar sincronización</span>
+                    </button>
+                </div>
+
+                <div id="tb-mobile-tabs" class="hidden grid-cols-3 gap-1 rounded-xl bg-[#111115] border border-white/[0.08] p-1" role="tablist" aria-label="Vistas del planificador">
+                    <button id="tb-mobile-tab-pendientes" type="button" role="tab" aria-selected="true" aria-controls="tb-inbox-panel" tabindex="0" onclick="cambiarVistaMovilTB('pendientes')" onkeydown="manejarTeclasVistaMovilTB(event)" class="min-h-[44px] rounded-lg px-2 text-[11px] font-bold bg-[#ff5f52] text-[#08080a]">Pendientes</button>
+                    <button id="tb-mobile-tab-2min" type="button" role="tab" aria-selected="false" aria-controls="tb-2min-panel" tabindex="-1" onclick="cambiarVistaMovilTB('2min')" onkeydown="manejarTeclasVistaMovilTB(event)" class="min-h-[44px] rounded-lg px-2 text-[11px] font-bold text-[#a1a1aa]">2 minutos</button>
+                    <button id="tb-mobile-tab-grilla" type="button" role="tab" aria-selected="false" aria-controls="tb-schedule-panel" tabindex="-1" onclick="cambiarVistaMovilTB('grilla')" onkeydown="manejarTeclasVistaMovilTB(event)" class="min-h-[44px] rounded-lg px-2 text-[11px] font-bold text-[#a1a1aa]">Grilla horaria</button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div id="tb-left-column" class="lg:col-span-4 space-y-5 min-w-0">
+                        <!-- BANDEJA DE CARDS -->
+                        <div id="tb-inbox-panel" role="tabpanel" aria-labelledby="tb-mobile-tab-pendientes" tabindex="0" class="rounded-2xl bg-[#18181d] border border-white/[0.06] p-4 space-y-3 flex flex-col">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <p class="text-[11px] font-label-caps text-[#8e8e93] tracking-widest uppercase">Pendientes para planificar</p>
+                                <div class="flex items-center gap-1.5">
+                                    <span id="tb-2min-counter" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ffb961]/15 text-[#ffb961] border border-[#ffb961]/30">⚡ 0 resueltas (2 min)</span>
+                                    <span id="tb-bandeja-count" class="text-[11px] font-bold text-[#ffb4aa]">0 pendientes</span>
+                                </div>
+                            </div>
+                            <div id="tb-filtros" class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar pendientes por origen"></div>
+                            <p id="tb-seleccion-hint" class="text-[11px] text-[#8e8e93]">Arrastrá una tarea o seleccionála para ubicarla en la grilla.</p>
+                            <div id="tb-bandeja-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-1 flex-1"></div>
+                        </div>
+
+                        <section id="tb-2min-panel" role="tabpanel" aria-labelledby="tb-mobile-tab-2min tb-2min-heading" tabindex="0" class="rounded-2xl bg-[#111115] border border-white/[0.08] p-5 shadow-md space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="material-symbols-outlined text-[17px] text-[#ffb961]">bolt</span>
+                                    <h3 id="tb-2min-heading" class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#a1a1aa]">2 MINUTOS</h3>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-medium text-[#83da85]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#83da85]"></span> Notion
+                                    </span>
+                                    <span id="tb-2min-queued-count" class="px-2.5 py-0.5 rounded-full bg-[#18181f] border border-white/10 text-[#f2f2f7] text-xs font-bold">0</span>
+                                </div>
+                            </div>
+                            <div id="tb-2min-drop-target" class="rounded-xl border border-dashed border-white/15 bg-[#08080a]/60 px-3.5 py-3 text-center transition-all" ondragover="event.preventDefault(); this.classList.add('border-[#ffb961]', 'bg-[#ffb961]/10')" ondragleave="this.classList.remove('border-[#ffb961]', 'bg-[#ffb961]/10')" ondrop="this.classList.remove('border-[#ffb961]', 'bg-[#ffb961]/10'); manejarDrop2MinTB(event)">
+                                <div class="flex items-center justify-center gap-2 text-xs text-[#a1a1aa]">
+                                    <span class="material-symbols-outlined text-[16px] text-[#ffb961]">move_to_inbox</span>
+                                    <p id="tb-2min-drop-hint">Arrastrá tarjetas aquí para resolver en 2 min</p>
+                                </div>
+                            </div>
+                            <div id="tb-2min-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1" aria-live="polite"></div>
+                            <div class="space-y-1.5">
+                                <button id="tb-2min-sync" type="button" onclick="sincronizarHechas2MinTB()" class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181f] hover:bg-[#1f1f27] border border-white/10 px-3.5 py-2.5 text-xs font-bold text-[#f2f2f7] transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-45">
+                                    <span class="material-symbols-outlined text-[16px] text-[#83da85]">cloud_sync</span>
+                                    <span id="tb-2min-sync-lbl">Sincronizar hechas en Notion</span>
+                                </button>
+                                <p id="tb-2min-sync-status" class="text-center text-[10px] text-[#8e8e93]" aria-live="polite">Sin tareas para sincronizar.</p>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- GRILLA HORARIA 00:00 - 23:45 -->
+                    <div id="tb-schedule-panel" role="tabpanel" aria-labelledby="tb-mobile-tab-grilla" tabindex="0" class="lg:col-span-8 rounded-2xl bg-[#111115] border border-white/[0.08] overflow-hidden flex flex-col">
+                        <div class="px-4 py-2.5 bg-[#18181d] border-b border-white/[0.06] flex items-center justify-between text-xs">
+                            <span id="tb-fecha-label" class="font-bold text-white">Hoy</span>
+                            <div class="flex items-center gap-2">
+                                <span class="hidden sm:inline text-[11px] text-[#8e8e93]">Tocá un espacio libre para crear bloque manual · Arrastrá bordes para ajustar duración</span>
+                                <button id="tb-mobile-grid-toggle" type="button" onclick="toggleVistaGrillaTB()" aria-expanded="false" aria-controls="tb-grid-scroll" class="hidden px-2.5 py-1.5 rounded-lg bg-[#232326] text-[#ffb4aa] font-bold">Ver grilla horaria</button>
+                            </div>
+                        </div>
+                        <div id="tb-grid-scroll" class="h-[560px] overflow-y-auto relative select-none">
+                            <div id="tb-timeline" class="relative" style="height: 2112px;">
+                                <div id="tb-slots-layer" class="absolute inset-0"></div>
+                                <div id="tb-now-line" class="hidden absolute left-14 right-2 z-20 pointer-events-none flex items-center">
+                                    <span class="w-2 h-2 rounded-full bg-[#ff5f52] -ml-1"></span>
+                                    <div class="flex-1 h-[2px] bg-[#ff5f52] shadow-[0_0_8px_#ff5f52]"></div>
+                                </div>
+                                <div id="tb-blocks-layer" class="absolute top-0 bottom-0 left-16 right-2 pointer-events-none z-10"></div>
+                            </div>
+                        </div>
+                        <div id="tb-mobile-list" class="hidden p-3 space-y-3" aria-label="Bloques de tiempo del día"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <footer class="w-full pt-8 pb-24 lg:pb-8 mt-8 border-t border-[#232326] bg-[#0e0e0e]">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center px-container-padding max-w-[1200px] mx-auto gap-4">
+                <div class="flex items-center gap-2 text-[13px] text-[#8e8e93]">
+                    <span class="w-2 h-2 rounded-full bg-[#83da85] shadow-[0_0_8px_#83da85]"></span>
+                    <span>GitHub Pages Release: <strong id="footer-version" class="text-white">v4.103</strong></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#8e8e93]">
+                    <span>Sincro ART: <strong id="footer-sync-time" class="text-white">--/--/-- --:--:--</strong></span>
+                    <span class="hidden sm:inline">|</span>
+                    <span>Próxima actualización: <strong id="footer-next-time" class="text-[#ffb961]">--/--/-- --:--:--</strong></span>
+                    <span class="hidden sm:inline">|</span>
+                    <span class="font-label-caps">Sabri Studios &copy; 2026</span>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- =================================================== -->
+    <!-- SPINNER NOTION                                      -->
+    <!-- =================================================== -->
+    <div id="modal-spinner-notion" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="glass-card rounded-2xl p-7 w-full max-w-xs text-center space-y-4">
+            <div id="spinner-icono-carga" class="mx-auto w-12 h-12 rounded-full border-4 border-[#232326] border-t-[#ffb961] animate-spin"></div>
+            <span id="spinner-icono-ok" class="material-symbols-outlined text-[44px] text-[#83da85] hidden">check_circle</span>
+            <span id="spinner-icono-error" class="material-symbols-outlined text-[44px] text-[#ff5f52] hidden">error</span>
+            <p id="spinner-titulo" class="text-[15px] font-bold text-white">Guardando en Notion...</p>
+            <p id="spinner-subtitulo" class="text-[12px] text-[#8e8e93]">Esperando confirmación (~30-60s)</p>
+            <button id="spinner-btn-cerrar" type="button" onclick="cerrarSpinnerFoco()" class="hidden w-full py-2.5 rounded-xl bg-[#1c1c1f] text-white text-xs font-bold">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- MODAL BLOQUE MANUAL TIME BLOCKING -->
+    <div id="modal-tb-manual" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="cerrarModalTBManual()">
+        <div class="w-full max-w-md rounded-2xl bg-[#111115] border border-white/[0.12] p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-label-caps text-[#ffb961] tracking-widest uppercase">⏱️ Time Blocking</p>
+                    <h3 id="tb-manual-heading" class="text-[18px] font-bold text-white">Nuevo bloque manual</h3>
+                </div>
+                <button type="button" onclick="cerrarModalTBManual()" class="p-1.5 rounded-lg hover:bg-white/10 text-[#8e8e93] hover:text-white">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+            <div class="space-y-2">
+                <p class="text-[11px] font-semibold text-[#8e8e93]">Presets rápidos</p>
+                <div id="tb-manual-presets" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <form onsubmit="return guardarBloqueManualTB(event)" class="space-y-3">
+                <div>
+                    <label id="tb-manual-title-label" for="tb-manual-titulo" class="block text-xs font-semibold text-[#8e8e93] mb-1">Actividad *</label>
+                    <input id="tb-manual-titulo" type="text" required maxlength="140" placeholder="Ej. Descanso, Almuerzo, Actividad no planeada..." class="w-full bg-[#18181d] border border-white/[0.1] rounded-lg px-3 py-2.5 text-[13px] text-white" />
+                </div>
+                <p id="tb-manual-error" class="hidden text-[12px] text-[#ffb4aa]" role="alert"></p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="tb-manual-inicio" class="block text-xs font-semibold text-[#8e8e93] mb-1">Inicio</label>
+                        <select id="tb-manual-inicio" class="w-full bg-[#18181d] border border-white/[0.1] rounded-lg px-3 py-2 text-[13px] text-white"></select>
+                    </div>
+                    <div>
+                        <label for="tb-manual-fin" class="block text-xs font-semibold text-[#8e8e93] mb-1">Fin</label>
+                        <select id="tb-manual-fin" class="w-full bg-[#18181d] border border-white/[0.1] rounded-lg px-3 py-2 text-[13px] text-white"></select>
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="cerrarModalTBManual()" class="flex-1 py-2.5 rounded-xl bg-[#1c1c1f] text-white text-xs font-semibold">Cancelar</button>
+                    <button id="tb-manual-submit" type="submit" class="flex-1 py-2.5 rounded-xl bg-[#ffb961] text-[#2b1700] text-xs font-extrabold">Agregar bloque</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL AVISO DE SOLAPAMIENTO -->
+    <div id="modal-tb-solapamiento" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="resolverSolapamientoTB(false)">
+        <div class="w-full max-w-md rounded-2xl bg-[#111115] border border-[#ffb961]/40 p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center gap-2.5 text-[#ffb961]">
+                <span class="material-symbols-outlined text-[24px]">warning</span>
+                <h3 class="text-[17px] font-bold text-white">Horario superpuesto</h3>
+            </div>
+            <p id="tb-solapamiento-msg" class="text-[13px] text-[#e5e2e1] leading-relaxed"></p>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="resolverSolapamientoTB(false)" class="flex-1 py-2.5 rounded-xl bg-[#1c1c1f] text-white text-xs font-semibold">Cancelar</button>
+                <button type="button" onclick="resolverSolapamientoTB(true)" class="flex-1 py-2.5 rounded-xl bg-[#ffb961] text-[#2b1700] text-xs font-extrabold">Permitir solapamiento</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMACIÓN COMPLETADO / REVERSIÓN VINCULADA -->
+    <div id="modal-tb-confirm-sync" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="cerrarModalConfirmSyncTB()">
+        <div class="w-full max-w-md rounded-2xl bg-[#1c1b1b] border border-[#5a413d] p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[10px] font-label-caps text-[#83da85] tracking-widest uppercase">🔗 Sincronización bidireccional</p>
+                    <h3 id="tb-confirm-sync-title" class="text-[18px] font-bold text-white">Confirmar completado vinculado</h3>
+                </div>
+                <button type="button" onclick="cerrarModalConfirmSyncTB()" class="p-1.5 rounded-lg hover:bg-white/10 text-[#8e8e93] hover:text-white">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+            <div class="rounded-xl bg-[#131313] border border-white/[0.08] p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="tb-confirm-sync-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff5f52]/20 text-[#ffb4aa]">📌 Recordatorios Diarios</span>
+                    <span id="tb-confirm-sync-horario" class="text-[11px] font-semibold text-[#a1a1aa]">--:-- - --:--</span>
+                </div>
+                <p id="tb-confirm-sync-nombre" class="text-[14px] font-bold text-white leading-snug"></p>
+                <div class="flex items-center gap-2 pt-1 text-xs font-bold">
+                    <span id="tb-confirm-sync-prev" class="px-2 py-0.5 rounded-md bg-white/10 text-[#d4d4d8]">Sin empezar</span>
+                    <span class="text-[#8e8e93]">→</span>
+                    <span id="tb-confirm-sync-next" class="px-2 py-0.5 rounded-md bg-[#53a759]/25 text-[#83da85]">Hecha</span>
+                </div>
+            </div>
+            <p class="text-[12px] text-[#a1a1aa] leading-relaxed">Se marcará únicamente este pendiente y se actualizará su registro vinculado en Notion.</p>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="cerrarModalConfirmSyncTB()" class="flex-1 py-2.5 rounded-xl bg-[#27272a] text-white text-xs font-semibold hover:bg-white/10 transition-colors">Cancelar</button>
+                <button type="button" onclick="ejecutarConfirmSyncTB()" class="flex-1 py-2.5 rounded-xl bg-[#53a759] text-[#00390e] text-xs font-extrabold hover:brightness-110 transition-all">Confirmar y sincronizar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MINI-TIMER FLOTANTE REGLA DE LOS 2 MINUTOS -->
+    <div id="tb-mini-timer" class="fixed bottom-16 right-5 z-[55] hidden w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#1c1b1b] border border-[#5a413d] p-4 shadow-2xl space-y-3 transition-all">
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-label-caps font-bold text-[#ffb961] uppercase tracking-wider">⚡ Regla 2 min</span>
+                <span id="tb-timer-origen" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#ff5f52]/20 text-[#ffb4aa]">Diario</span>
+            </div>
+            <button type="button" onclick="cerrarMiniTimer2MinTB()" class="p-1 rounded-lg hover:bg-white/10 text-[#8e8e93] hover:text-white" title="Cerrar timer">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
+        </div>
+        <p id="tb-timer-titulo" class="text-[13px] font-bold text-white leading-snug line-clamp-2"></p>
+        <div class="space-y-1.5">
+            <div class="flex items-baseline justify-between">
+                <span id="tb-timer-estado-txt" class="text-[11px] font-semibold text-[#a1a1aa]">En curso</span>
+                <span id="tb-timer-reloj" class="text-2xl font-extrabold text-white tabular-nums tracking-tight">02:00</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div id="tb-timer-barra" class="h-full bg-[#ffb961] transition-all duration-500" style="width: 100%;"></div>
+            </div>
+        </div>
+        <div id="tb-timer-acciones-activas" class="flex gap-2">
+            <button type="button" onclick="completarDesdeMiniTimer2MinTB()" class="flex-1 py-2 rounded-xl bg-[#53a759] text-[#00390e] text-xs font-extrabold hover:brightness-110 transition-all">✓ Hecha</button>
+            <button type="button" onclick="cerrarMiniTimer2MinTB()" class="px-3 py-2 rounded-xl bg-[#27272a] text-white text-xs font-semibold hover:bg-white/10 transition-colors">Cancelar</button>
+        </div>
+        <div id="tb-timer-acciones-vencido" class="hidden space-y-2">
+            <div class="flex gap-2">
+                <button type="button" onclick="extenderMiniTimer2MinTB()" class="flex-1 py-2 rounded-xl bg-[#ffb961]/20 border border-[#ffb961]/40 text-[#ffb961] text-[11px] font-extrabold hover:bg-[#ffb961]/30 transition-all">+2 min más</button>
+                <button type="button" onclick="pasarAGrillaDesdeMiniTimerTB()" class="flex-1 py-2 rounded-xl bg-[#ff5f52]/15 border border-[#ff5f52]/40 text-[#ffb4aa] text-[11px] font-extrabold hover:bg-[#ff5f52]/25 transition-all">📅 Pasar a la grilla</button>
+            </div>
+            <button type="button" onclick="completarDesdeMiniTimer2MinTB()" class="w-full py-2 rounded-xl bg-[#53a759] text-[#00390e] text-xs font-extrabold hover:brightness-110 transition-all">✓ Hecha</button>
+        </div>
+    </div>
+
+    <script src="./src/utils/debounce.js"></script>
+    <script src="./src/utils/src_localStorage_index.js"></script>
+    <script src="./src/utils/dashboard_logic.js"></script>
+    <script src="./src/utils/dom_render.js"></script>
+    <script src="./src/utils/notion_write.js"></script>
+    <script src="./src/utils/time_blocking_logic.js"></script>
+    <script src="./src/utils/realtime_config.js"></script>
+    <script src="./src/utils/realtime_client.js"></script>
+    <script src="./src/utils/auth_shell.js"></script>
+    <script src="./src/utils/realtime_bridge.js"></script>
+    <script src="./src/utils/somatic_shell.js"></script>
+    <script src="./src/utils/time_blocking_page.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            initLocalStorage();
+            document.getElementById("footer-sync-time").textContent = timestampLocalStr;
+            document.getElementById("footer-next-time").textContent = timestampNextStr;
+            document.getElementById("footer-version").textContent = appVersionStr;
+        });
+
+        function toggleMenu() {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("overlay");
+            const isOpen = !sidebar.classList.contains("-translate-x-full");
+            sidebar.classList.toggle("-translate-x-full", isOpen);
+            overlay.classList.toggle("hidden", isOpen);
+        }
+
+        const recargarDashboard = crearManejadorDeRefresco(debounce);
+
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./sw.js").catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>

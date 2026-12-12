@@ -68,10 +68,10 @@
     <!-- =================================================== -->
     <script>
         // Declaración estricta compatible con las expresiones regulares de extract_and_audit.py
-        const timestampLocalStr = "18/08/2026 20:20:23";
-        const appVersionStr = "dev";// extract_and_audit.py inyecta acá el tag real (git describe --tags)
-        const timestampNextStr = "18/08/2026 21:20:23";
-        const timestampServerStr = "18/08/2026 23:20:23";
+        const timestampLocalStr = "12/12/2026 13:33:19";
+        const appVersionStr = "v4.104";// extract_and_audit.py inyecta acá el tag real (git describe --tags)
+        const timestampNextStr = "12/12/2026 14:33:19";
+        const timestampServerStr = "12/12/2026 16:33:19";
 
         // Recordatorios varios (BD "Mis Recordatorios varios V0"), clasificados por
         // la propiedad Fecha (v4.26; hasta v4.25 se clasificaba por created_time)
@@ -80,11 +80,11 @@
         // una LISTA de ítems completos (Nombre/Estado/Prioridad/Área/Periodo/Fecha)
         // — a diferencia de index.html, acá no se agrega por estado. La UI muestra
         // solo el Nombre de cada ítem (v4.29).
-        const recordatoriosVariosAyer = [];
-        const recordatoriosVariosHoy = [];
+        const recordatoriosVariosAyer = [{"id": "432a38bb-7a6e-817b-ba5a-d2488d86049c", "nombre": "Cargar auriculares thinkplus negros", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Electronica", "periodo": "QUINCENAL", "fecha": "2026-12-11"}, {"id": "42ea38bb-7a6e-819f-858f-e9874aebe9cb", "nombre": "Depilarme las cejas", "estado": "Sin empezar", "prioridad": "ALTA", "area": "Belleza", "periodo": "SEMANAL", "fecha": "2026-12-11"}, {"id": "426a38bb-7a6e-811d-8639-e0572be7ac38", "nombre": "Limpiar y acondicionar mi bici", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Hogar", "periodo": "QUINCENAL", "fecha": "2026-12-11"}, {"id": "426a38bb-7a6e-8187-a623-eb9f93c68720", "nombre": "Lavar peines", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Higiene", "periodo": "QUINCENAL", "fecha": "2026-12-11"}, {"id": "426a38bb-7a6e-8130-b628-f84108b3301a", "nombre": "Limpiar rueditas de la silla", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Hogar", "periodo": "MENSUAL", "fecha": "2026-12-11"}, {"id": "425a38bb-7a6e-81a5-b7aa-ec52cd79f13b", "nombre": "Lavar portacepillos", "estado": "Sin empezar", "prioridad": "BAJA", "area": "Higiene", "periodo": "QUINCENAL", "fecha": "2026-12-11"}, {"id": "425a38bb-7a6e-8176-8001-f2205c9e6225", "nombre": "Desinfectar cepillo dental", "estado": "Sin empezar", "prioridad": "ALTA", "area": "Higiene", "periodo": "MENSUAL", "fecha": "2026-12-11"}, {"id": "419a38bb-7a6e-81e1-9070-fc753ca8bb3a", "nombre": "Lavar ducha (Lavadero)", "estado": "Sin empezar", "prioridad": "BAJA", "area": "Hogar", "periodo": "MENSUAL", "fecha": "2026-12-11"}];
+        const recordatoriosVariosHoy = [{"id": "434a38bb-7a6e-81e1-bb33-dfe36cf7829f", "nombre": "Limpiar y acondicionar mi bici", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Hogar", "periodo": "QUINCENAL", "fecha": "2026-12-12"}, {"id": "434a38bb-7a6e-812f-8c1c-ea22fd16f031", "nombre": "Lavar o repasar baño", "estado": "Sin empezar", "prioridad": "BAJA", "area": "Higiene", "periodo": "SEMANAL", "fecha": "2026-12-12"}, {"id": "434a38bb-7a6e-8198-a92e-e8389683f26b", "nombre": "Lavar peines", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Higiene", "periodo": "QUINCENAL", "fecha": "2026-12-12"}, {"id": "434a38bb-7a6e-81e7-9550-cf9e52376135", "nombre": "Lavar crocks ", "estado": "Sin empezar", "prioridad": "MEDIA", "area": "Higiene", "periodo": "MENSUAL", "fecha": "2026-12-12"}];
         const recordatoriosVariosManana = [];
         const recordatoriosVariosSinFecha = [];
-        const recordatoriosVariosEstados = ["Sin empezar", "⏳ Pospuesta", "En ejecución", "En espera", "Hecha por otra persona", "⏭️ No necesaria", "Hecha", "❌ Fallida / Vencida"];
+        const recordatoriosVariosEstados = ["⏳ Pospuesta", "Sin empezar", "❌ Fallida / Vencida", "En ejecución", "En espera", "⏭️ No necesaria", "Hecha por otra persona", "Hecha"];
     </script>
 
     <!-- =================================================== -->
@@ -95,7 +95,7 @@
             <img src="./grafica/logo 1-1 NF.png" alt="Logo AsistenteSabry" class="w-10 h-10 rounded-lg object-cover">
             <div>
                 <h2 class="font-display-lg text-white text-[17px] font-bold leading-tight">Asistente de Sabry</h2>
-                <p class="text-[10px] text-[#8e8e93] tracking-widest uppercase mt-0.5">v4.87</p>
+                <p class="text-[10px] text-[#8e8e93] tracking-widest uppercase mt-0.5">v4.104</p>
             </div>
         </div>
 
